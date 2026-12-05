@@ -39,6 +39,15 @@ public sealed class AppSettings
     /// <summary>Optional path to a BIOS reference catalog JSON (see docs/samples/bios-reference.sample.json).</summary>
     public string? BiosCatalogPath { get; set; }
 
+    /// <summary>Run the security check (vulnerabilities + PQC readiness) after each scan.</summary>
+    public bool EnableSecurityScan { get; set; } = true;
+
+    /// <summary>
+    /// Look up installed app versions in the NVD API. Sends product name + version only (e.g. "7-zip:7-zip:24.07"),
+    /// never the full app list or anything identifying the user. Off = only downloaded feeds are used.
+    /// </summary>
+    public bool EnableNvdLookups { get; set; } = true;
+
     /// <summary>App colour theme: "System" (follow Windows), "Light" or "Dark".</summary>
     public string Theme { get; set; } = "System";
 
@@ -125,6 +134,9 @@ public static class EnvironmentOverrides
     public const string DisableChocolatey = "AUTOUPDATER_DISABLE_CHOCOLATEY";
     public const string DisableScoop = "AUTOUPDATER_DISABLE_SCOOP";
     public const string DataDir = "AUTOUPDATER_DATA_DIR";
+
+    /// <summary>Optional NVD API key (raises the NVD rate limit). A secret: read from the environment only, never saved or logged.</summary>
+    public const string NvdApiKey = "AUTOUPDATER_NVD_API_KEY";
 
     public static IReadOnlyDictionary<string, string?> ReadProcessEnvironment() =>
         new[] { DryRun, Profile, LogLevel, BiosCatalog, DisableChocolatey, DisableScoop, DataDir }

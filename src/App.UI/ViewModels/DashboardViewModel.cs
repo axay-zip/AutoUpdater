@@ -209,6 +209,18 @@ public sealed partial class DashboardViewModel : ObservableObject
             AddTile(new("BIOS status", value, null, bios is null ? "Run a scan" : $"{bios.BoardOrModel} · {bios.CurrentVersion} · advisory only", "", "#6B3FB5", "Bios"));
         }
 
+        // Security & PQC tiles (filled by the background security check).
+        var sec = state.Security;
+        var secValue = state.IsSecurityScanning && sec is null ? "Checking" : sec is null ? "—" : sec.HighOrCriticalCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var secFooter = sec is null
+            ? (state.IsSecurityScanning ? "Checking public vulnerability data…" : "Not checked yet")
+            : $"{sec.ExploitedCount} actively exploited · {sec.RunningCount} running · {sec.Findings.Count} total";
+        var secColor = sec is null ? "#3B4A5C" : sec.ExploitedCount > 0 ? "#C42B1C" : sec.HighOrCriticalCount > 0 ? "#D9620F" : "#13883B";
+        AddTile(new("Security issues", secValue, sec is null ? null : "high/critical", secFooter, "\uEA18", secColor, "Security"));
+        AddTile(new("PQC readiness", sec is null ? "—" : $"{sec.PqcScore}", sec is null ? null : "%",
+            sec is null ? "Post-quantum cryptography check" : $"{sec.PqcChecks.Count(c => c.Status == PqcStatus.Ready)} ready · {sec.PqcChecks.Count(c => c.Status == PqcStatus.NotReady)} not ready",
+            "\uE72E", sec is null ? "#3B4A5C" : sec.PqcScore >= 75 ? "#13883B" : sec.PqcScore >= 40 ? "#B88200" : "#C42B1C", "Security"));
+
         if (IsHandheld)
         {
             AddTile(new("Controller", "Input", null, "Controller/HID drivers prioritized; firmware via vendor app", "", "#007A7A", "Drivers"));
@@ -238,7 +250,7 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     private void OnStateChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(AppState.Profile) or nameof(AppState.Bios) or nameof(AppState.Power) or nameof(AppState.HealthScore))
+        if (e.PropertyName is nameof(AppState.Profile) or nameof(AppState.Bios) or nameof(AppState.Power) or nameof(AppState.HealthScore) or nameof(AppState.Security) or nameof(AppState.IsSecurityScanning))
         {
             BuildTiles();
         }

@@ -20,6 +20,7 @@ public sealed class ScanCoordinator(
     IPowerStatusService power,
     IWindowsUpdateStatusService windowsUpdate,
     IFailureDiagnosticEngine diagnostics,
+    SecurityCoordinator security,
     ILogger<ScanCoordinator> logger) : IDisposable
 {
     private CancellationTokenSource? cts;
@@ -46,6 +47,7 @@ public sealed class ScanCoordinator(
         cts?.Dispose();
         cts = new CancellationTokenSource();
         var ct = cts.Token;
+        var scanCompleted = false;
         state.IsBusy = true;
         try
         {
@@ -74,6 +76,7 @@ public sealed class ScanCoordinator(
 
             RebuildRows();
             state.LastScan = DateTimeOffset.Now;
+            scanCompleted = true;
         }
         catch (OperationCanceledException)
         {
@@ -84,9 +87,19 @@ public sealed class ScanCoordinator(
             state.IsBusy = false;
             state.BusyText = string.Empty;
         }
+
+        // The security check reuses the fresh inventory; it runs in the background and may take minutes (NVD rate limits).
+        if (scanCompleted)
+        {
+            _ = security.RunIfEnabledAsync();
+        }
     }
 
-    public void Cancel() => cts?.Cancel();
+    public void Cancel()
+    {
+        cts?.Cancel();
+        security.Cancel();
+    }
 
     public void RebuildRows()
     {

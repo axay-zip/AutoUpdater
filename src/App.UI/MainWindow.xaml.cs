@@ -28,6 +28,7 @@ public sealed partial class MainWindow : Window
         ["Drivers"] = typeof(DriversPage),
         ["SystemInfo"] = typeof(SystemInfoPage),
         ["Bios"] = typeof(BiosAdvisorPage),
+        ["Security"] = typeof(SecurityPage),
         ["Activity"] = typeof(ActivityPage),
         ["Settings"] = typeof(SettingsPage),
     };

@@ -39,6 +39,12 @@ It adapts its layout and safety checks to the device: **Laptop, Desktop, Virtual
 * **Form-factor adaptive**: auto-detects Laptop / Desktop / VM (Hyper-V, VMware, VirtualBox, QEMU/KVM, Xen,
   Parallels) / Handheld, with a diagnostic override. Handheld mode uses large touch tiles, top navigation and
   gamepad controls; VM mode hides physical-hardware tiles and prioritizes guest tools.
+* **Security check**: maps public vulnerability data — CISA Known Exploited Vulnerabilities, the NVD, LOLDrivers and
+  Windows Update — to the apps, drivers, Windows build and CPU on this PC. Findings show severity, whether they are
+  **actively exploited** or **running right now**, how confident the match is, and an Update button or manual steps.
+  Your app list is never uploaded. See [docs/security-checks.md](docs/security-checks.md).
+* **Post-quantum readiness**: checks Windows ML-KEM/ML-DSA support, browsers, SSH, bundled OpenSSL, .NET/Java
+  runtimes, certificates and the TPM, and gives a readiness score with recommendations.
 * **Select all / Update selected** on the Dashboard, Apps and Drivers lists, and a **Light / Dark / System theme**
   setting (Settings › Appearance).
 * **Safe by design**: runs as a standard user and asks for UAC only for privileged tasks through an allow-listed
@@ -105,6 +111,7 @@ AutoUpdater needs **no secrets**. Optional environment variables (see [`.env.exa
 | `AUTOUPDATER_LOG_LEVEL` | `Debug`, `Information`, `Warning`, `Error` | `Information` |
 | `AUTOUPDATER_BIOS_CATALOG` | Path to a BIOS reference JSON ([sample](docs/samples/bios-reference.sample.json)) | none |
 | `AUTOUPDATER_DISABLE_CHOCOLATEY` / `AUTOUPDATER_DISABLE_SCOOP` | Skip these providers | `false` |
+| `AUTOUPDATER_NVD_API_KEY` | Optional free NVD API key (faster vulnerability lookups). Secret: environment only, never saved or logged | unset |
 | `AUTOUPDATER_DATA_DIR` | Use another data folder instead of `%LocalAppData%\AutoUpdater` | — |
 | `SIGNING_CERT_PATH`, `SIGNING_CERT_PASSWORD`, `SIGNING_TIMESTAMP_URL` | Build-time code signing only | unset (no signing) |
 | `ISCC` | Path to the Inno Setup compiler if not found automatically | auto |
@@ -129,7 +136,7 @@ steps, and press **Retry** (or **Retry with installer window**).
 ## Project structure
 
 ```
-src/            Visual Studio solution: App.Core, App.Diagnostics, App.Providers, App.Hardware, App.UI, App.Tests
+src/            Visual Studio solution: App.Core, App.Diagnostics, App.Providers, App.Hardware, App.Security, App.UI, App.Tests
 installer/      Inno Setup script, build-installer.ps1, optional redistributables folder
 .github/        CI (build + tests) and release (installers + GitHub Release) workflows
 docs/           architecture, design guidelines, device flows, troubleshooting, build guide, UI previews, samples
@@ -142,6 +149,7 @@ licenses/       license/notice texts of bundled third-party components
 * [Device-type flows & adaptation matrix](docs/device-flows.md)
 * [Metro / WinUI design guidelines](docs/design-guidelines.md)
 * [Build, package & verify](docs/building.md)
+* [Security checks & PQC readiness](docs/security-checks.md)
 * [Troubleshooting](docs/troubleshooting.md)
 
 ## Acknowledgements
@@ -157,6 +165,9 @@ AutoUpdater is built on these open-source projects and Microsoft components (ful
 * [Chocolatey](https://github.com/chocolatey/choco) (Apache-2.0) and [Scoop](https://github.com/ScoopInstaller/Scoop) — optional, invoked if installed
 * [xUnit.net](https://github.com/xunit/xunit) (Apache-2.0) — tests
 * [Inno Setup](https://jrsoftware.org/isinfo.php) — installer builder
+* Vulnerability data: [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) (CC0 1.0),
+  [NVD](https://nvd.nist.gov) (this product uses data from the NVD API but is not endorsed or certified by the NVD),
+  [LOLDrivers](https://www.loldrivers.io) (Apache-2.0) — downloaded at runtime, not bundled
 * [GitHub Actions](https://github.com/actions) — `checkout`, `setup-dotnet`, `upload-artifact` (MIT)
 
 ## License
@@ -164,3 +175,21 @@ AutoUpdater is built on these open-source projects and Microsoft components (ful
 MIT for this project's own code — see [LICENSE](LICENSE). Third-party components keep their own licenses — see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [licenses/](licenses/).
 
+## Publishing checklist (verify manually before making the repository public)
+
+- [ ] Replace `[YOUR NAME OR ORGANIZATION]` in `LICENSE` and `<your-account>` in this README and `docs/building.md`.
+- [ ] Re-check every `VERIFY` in `THIRD-PARTY-NOTICES.md`, `src/App.Diagnostics/KnownErrorCodes.cs` (winget codes),
+      `src/App.Hardware/Data/bios-vendors.json` (entries with `"verify": true`) and `installer/AutoUpdater.iss`.
+- [ ] Read the Windows App SDK license terms (`licenses/WindowsAppSDK-LICENSE.txt`) and confirm redistribution fits your use.
+- [ ] Confirm the Inno Setup license and that the script compiles with the Inno Setup version you use (6.3+ / 7.x).
+- [ ] Confirm the Windows 10 versions you support are on the .NET 10 supported-OS list, and plan to re-release when
+      .NET 10 security patches ship.
+- [ ] Security check: confirm the NVD attribution wording on https://nvd.nist.gov/developers/terms-of-use, the dates in
+      `src/App.Security/Data/windows-lifecycle.json` and the PQC thresholds in `src/App.Security/Pqc/PqcRules.cs`.
+- [ ] Only add entries to `src/App.Security/Data/cpe-map.json` after checking the ID exists in NVD and that the version
+      Windows reports uses the same numbering as NVD.
+- [ ] Run the clean-VM checklist in `docs/building.md` (offline install, x64 and ARM64, VM detection, dry-run, UAC paths).
+- [ ] Test on real laptop / handheld hardware (power gate, battery tile, gamepad navigation).
+- [ ] Decide whether to code-sign; unsigned installers show SmartScreen warnings.
+- [ ] Confirm the GitHub Actions versions (`checkout@v7`, `setup-dotnet@v6`, `upload-artifact@v7`) are still current.
+- [ ] Make sure no local logs, `settings.json`, certificates or `.env` files are committed (`git status` before pushing).

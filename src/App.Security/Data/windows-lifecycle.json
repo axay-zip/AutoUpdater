@@ -1,0 +1,11 @@
+{
+  "_comment": "End-of-servicing dates per Windows build (Microsoft Lifecycle Policy). 'homePro' applies to Home/Pro editions, 'enterprise' to Enterprise/Education. VERIFY every date against https://learn.microsoft.com/lifecycle before release; builds not listed are reported as unknown, never guessed.",
+  "builds": [
+    { "build": 19045, "name": "Windows 10 22H2", "homePro": "2025-10-14", "enterprise": "2025-10-14", "verify": true },
+    { "build": 22000, "name": "Windows 11 21H2", "homePro": "2023-10-10", "enterprise": "2024-10-08", "verify": true },
+    { "build": 22621, "name": "Windows 11 22H2", "homePro": "2024-10-08", "enterprise": "2025-10-14", "verify": true },
+    { "build": 22631, "name": "Windows 11 23H2", "homePro": "2025-11-11", "enterprise": "2026-11-10", "verify": true },
+    { "build": 26100, "name": "Windows 11 24H2", "homePro": "2026-10-13", "enterprise": "2027-10-12", "verify": true },
+    { "build": 26200, "name": "Windows 11 25H2", "homePro": "2027-10-12", "enterprise": "2028-10-10", "verify": true }
+  ]
+}

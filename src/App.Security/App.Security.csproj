@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Security checks: known vulnerabilities (CISA KEV, NVD, LOLDrivers, Windows Update) mapped to this PC's software,
+    drivers and CPU, plus post-quantum cryptography (PQC) readiness probes. Read-only: nothing here changes the system.
+  -->
+  <PropertyGroup>
+    <TargetFramework>$(AppWindowsTfm)</TargetFramework>
+    <AssemblyName>AutoUpdater.Security</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Management" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\App.Core\App.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="Data\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AutoUpdater.Tests" />
+  </ItemGroup>
+</Project>

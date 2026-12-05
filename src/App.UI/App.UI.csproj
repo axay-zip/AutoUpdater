@@ -48,6 +48,7 @@
     <ProjectReference Include="..\App.Diagnostics\App.Diagnostics.csproj" />
     <ProjectReference Include="..\App.Hardware\App.Hardware.csproj" />
     <ProjectReference Include="..\App.Providers\App.Providers.csproj" />
+    <ProjectReference Include="..\App.Security\App.Security.csproj" />
   </ItemGroup>
 
   <ItemGroup>

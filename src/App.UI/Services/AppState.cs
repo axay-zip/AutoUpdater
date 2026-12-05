@@ -30,6 +30,15 @@ public sealed partial class AppState : ObservableObject
     public partial WindowsUpdateStatus? WindowsUpdate { get; set; }
 
     [ObservableProperty]
+    public partial SecurityReport? Security { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsSecurityScanning { get; set; }
+
+    [ObservableProperty]
+    public partial string SecurityStatusText { get; set; } = string.Empty;
+
+    [ObservableProperty]
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]

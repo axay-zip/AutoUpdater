@@ -15,6 +15,7 @@ src/
   App.Diagnostics/           FailureDiagnosticEngine (+ known error codes, remediation catalog)
   App.Providers/             ISoftwareProvider implementations: WinGet, Appx/Store, Registry, Chocolatey, Scoop, Portable
   App.Hardware/              device profile, hardware inventory, drivers (PnP + Windows Update Agent), power, restore point, BIOS advisor
+  App.Security/              vulnerability matching (CISA KEV, NVD, LOLDrivers, Windows Update) and PQC readiness probes
   App.UI/                    WinUI 3 shell: views, view models, coordinators, styles (assembly: AutoUpdater.exe)
   App.Tests/                 xUnit tests for Core, Diagnostics, Providers and Hardware logic
 ```
@@ -25,6 +26,8 @@ flowchart LR
   UI --> Diag[App.Diagnostics]
   UI --> Prov[App.Providers]
   UI --> HW[App.Hardware]
+  UI --> Sec[App.Security]
+  Sec --> Core
   Diag --> Core
   Prov --> Core
   HW --> Core
@@ -43,6 +46,7 @@ Dependency rule: **only `App.UI` knows about WinUI**. `App.Core` has no Windows-
 | `IFailureDiagnosticEngine` | `FailureDiagnosticEngine` | Root-cause classification + plain-language explanation + numbered manual steps |
 | `IDeviceProfileDetector` | `DeviceProfileDetector` (+ pure `DeviceProfileClassifier`) | Laptop / Desktop / VM / Handheld |
 | `IHardwareInventoryService` | `HardwareInventoryService` | OS, CPU, RAM, GPU, storage, board, BIOS/UEFI, battery, virtualization |
+| `ISecurityScanner` | `SecurityScanner` | Vulnerability findings + PQC readiness checks (see docs/security-checks.md) |
 | `IBiosAdvisor` | `BiosAdvisor` | **Informational-only** firmware guidance |
 | `IElevationService` | `ElevationService` | Runs allow-listed privileged tasks through UAC |
 | `IProcessRunner` | `ProcessRunner` | Runs external tools without a shell, with streaming output, timeout and cancellation |

@@ -3,6 +3,7 @@ using AutoUpdater.Core.Diagnostics;
 using AutoUpdater.Core.Elevation;
 using AutoUpdater.Core.Execution;
 using AutoUpdater.Core.Logging;
+using AutoUpdater.Core.Models;
 using AutoUpdater.Core.Orchestration;
 using AutoUpdater.Core.Settings;
 using AutoUpdater.Diagnostics;
@@ -13,6 +14,8 @@ using AutoUpdater.Hardware.Profile;
 using AutoUpdater.Providers.PackageManagers;
 using AutoUpdater.Providers.Windows;
 using AutoUpdater.Providers.WinGet;
+using AutoUpdater.Security;
+using AutoUpdater.Security.Feeds;
 using AutoUpdater.UI.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -78,6 +81,12 @@ public static class ServiceRegistration
         services.AddSingleton<IBiosAdvisor, BiosAdvisor>();
         services.AddSingleton<DriverUpdateCoordinator>();
 
+        // Security check (vulnerabilities + PQC readiness)
+        services.AddSingleton<FeedCache>();
+        services.AddSingleton<NvdClient>();
+        services.AddSingleton<ISecurityScanner, SecurityScanner>();
+        services.AddSingleton<SecurityCoordinator>();
+
         // UI state and view models (singletons so state survives page navigation)
         services.AddSingleton<AppState>();
         services.AddSingleton<ScanCoordinator>();
@@ -90,6 +99,7 @@ public static class ServiceRegistration
         services.AddSingleton<BiosAdvisorViewModel>();
         services.AddSingleton<ActivityViewModel>();
         services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<SecurityViewModel>();
 
         return services.BuildServiceProvider();
     }

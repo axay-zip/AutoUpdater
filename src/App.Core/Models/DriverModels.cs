@@ -93,6 +93,10 @@ public sealed record DriverScanResult(IReadOnlyList<DriverItem> Drivers, DateTim
 
 public sealed record DriverInstallResult(bool Success, bool RebootRequired, IReadOnlyList<UpdateResult> Items);
 
+/// <summary>A pending (offered, not installed) Windows update as described by Windows Update Agent.</summary>
+/// <param name="MsrcSeverity">Microsoft rating: Critical, Important, Moderate, Low, or null for non-security updates.</param>
+public sealed record PendingWindowsUpdate(string Title, string? MsrcSeverity, IReadOnlyList<string> CveIds, IReadOnlyList<string> KbIds);
+
 /// <summary>State of Windows Update itself (shown on the System Info page).</summary>
 public sealed record WindowsUpdateStatus
 {
@@ -100,6 +104,9 @@ public sealed record WindowsUpdateStatus
     public IReadOnlyList<string> PendingUpdates { get; init; } = [];
 
     public int PendingCount => PendingUpdates.Count;
+
+    /// <summary>Pending updates with Microsoft's severity rating, CVE ids and KB numbers (from Windows Update itself).</summary>
+    public IReadOnlyList<PendingWindowsUpdate> PendingDetails { get; init; } = [];
 
     public bool RebootPending { get; init; }
 

@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Security page: known vulnerabilities mapped from public data (CISA KEV, NVD, LOLDrivers, Windows Update) and
+    post-quantum cryptography (PQC) readiness. Read-only checks; fixes go through the normal update flow or manual steps.
+-->
+<Page
+    x:Class="AutoUpdater.UI.Views.SecurityPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:AutoUpdater.UI.ViewModels"
+    xmlns:diag="using:AutoUpdater.Core.Diagnostics"
+    xmlns:helpers="using:AutoUpdater.UI.Helpers"
+    NavigationCacheMode="Required">
+
+    <Grid Padding="28,18,28,16" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid ColumnSpacing="14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Security" Style="{StaticResource PageTitleStyle}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom" Margin="0,0,0,6">
+                <ProgressRing IsActive="{x:Bind ViewModel.IsScanning, Mode=OneWay}" Width="16" Height="16" />
+                <TextBlock Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" Foreground="{ThemeResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                <ComboBox Width="200" ItemsSource="{x:Bind ViewModel.Filters}" SelectedItem="{x:Bind ViewModel.SelectedFilter, Mode=TwoWay}"
+                          Visibility="{x:Bind ViewModel.ShowVulnerabilities, Mode=OneWay}" AutomationProperties.Name="Filter findings" />
+                <Button Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.RunCheckCommand}" IsEnabled="{x:Bind helpers:Ui.Not(ViewModel.IsScanning), Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xEA18;" FontSize="14" /><TextBlock Text="Check now" /></StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <InfoBar Grid.Row="1" IsOpen="True" IsClosable="True" Severity="Informational" Title="Data sources"
+                 Message="{x:Bind ViewModel.SourcesText, Mode=OneWay}" />
+
+        <SelectorBar Grid.Row="2" x:Name="Sections" SelectionChanged="OnSectionChanged">
+            <SelectorBarItem Text="Vulnerabilities" IsSelected="True">
+                <SelectorBarItem.Icon><FontIcon Glyph="&#xE7BA;" /></SelectorBarItem.Icon>
+            </SelectorBarItem>
+            <SelectorBarItem Text="Post-quantum readiness">
+                <SelectorBarItem.Icon><FontIcon Glyph="&#xE72E;" /></SelectorBarItem.Icon>
+            </SelectorBarItem>
+        </SelectorBar>
+
+        <!-- Vulnerabilities: list + details -->
+        <Grid Grid.Row="3" ColumnSpacing="14" Visibility="{x:Bind ViewModel.ShowVulnerabilities, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.2*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource PanelStyle}">
+                <Grid>
+                    <ListView ItemsSource="{x:Bind ViewModel.Findings}" SelectedItem="{x:Bind ViewModel.SelectedFinding, Mode=TwoWay}" Padding="4">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SecurityFindingViewModel">
+                                <Grid ColumnSpacing="12" Padding="0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="4" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Background="{x:Bind helpers:Ui.Brush(SeverityColor)}" CornerRadius="2" />
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind Subtitle}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Border CornerRadius="3" Padding="6,1" Background="{x:Bind helpers:Ui.Brush(SeverityColor)}">
+                                                <TextBlock Text="{x:Bind SeverityText}" Style="{StaticResource BadgeTextStyle}" Foreground="White" />
+                                            </Border>
+                                            <Border CornerRadius="3" Padding="6,1" Background="#C42B1C" Visibility="{x:Bind KnownExploited}">
+                                                <TextBlock Text="EXPLOITED" Style="{StaticResource BadgeTextStyle}" Foreground="White" />
+                                            </Border>
+                                            <Border CornerRadius="3" Padding="6,1" Background="#D9620F" Visibility="{x:Bind IsRunning}">
+                                                <TextBlock Text="RUNNING" Style="{StaticResource BadgeTextStyle}" Foreground="White" />
+                                            </Border>
+                                            <Border CornerRadius="3" Padding="6,1" Background="#6E6E78" Visibility="{x:Bind IsPossible}">
+                                                <TextBlock Text="POSSIBLE MATCH" Style="{StaticResource BadgeTextStyle}" Foreground="White" />
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" Visibility="{x:Bind helpers:Ui.Collapsed(HasFindings), Mode=OneWay}">
+                        <FontIcon Glyph="&#xEA18;" FontSize="32" Foreground="#13883B" />
+                        <TextBlock Text="No known vulnerabilities found for this filter." Foreground="{ThemeResource SubtleTextBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource PanelStyle}">
+                <ScrollViewer Visibility="{x:Bind helpers:Ui.Visible(HasSelection), Mode=OneWay}">
+                    <StackPanel Padding="18,14" Spacing="12">
+                        <TextBlock Text="{x:Bind ViewModel.SelectedFinding.Title, Mode=OneWay}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectedFinding.Summary, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource SubtleTextBrush}" IsTextSelectionEnabled="True" />
+
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedFinding.Details, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:InfoLine">
+                                    <Grid ColumnSpacing="10" Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind Label}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Value}" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="WHAT TO DO" Style="{StaticResource SectionLabelStyle}" />
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedFinding.Steps, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StepItem">
+                                    <Grid ColumnSpacing="10" Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource StepNumberBorderStyle}">
+                                            <TextBlock Text="{x:Bind NumberText}" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Text}" TextWrapping="Wrap" FontSize="13" IsTextSelectionEnabled="True" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Button Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.UpdateSelectedCommand}"
+                                Visibility="{x:Bind helpers:Ui.Visible(CanUpdateSelected), Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE896;" FontSize="14" /><TextBlock Text="Update this app" /></StackPanel>
+                        </Button>
+
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.SelectedFinding.Links, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="diag:RemediationLink">
+                                    <HyperlinkButton Content="{x:Bind Label}" Tag="{x:Bind Uri}" Click="OnLinkClick" Padding="0,2" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- Post-quantum readiness -->
+        <ScrollViewer Grid.Row="3" Visibility="{x:Bind ViewModel.ShowPqc, Mode=OneWay}">
+            <StackPanel Spacing="14" Padding="0,0,0,16">
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="300" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{x:Bind helpers:Ui.Brush(ViewModel.PqcScoreColor), Mode=OneWay}" Padding="18,16" MinHeight="140">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="PQC READINESS" FontSize="13" FontWeight="SemiBold" CharacterSpacing="120" Foreground="White" />
+                            <TextBlock Text="{x:Bind ViewModel.PqcScoreText, Mode=OneWay}" FontFamily="{StaticResource DisplayFont}" FontSize="56" FontWeight="Light" Foreground="White" />
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Padding="16,14">
+                        <TextBlock Text="{x:Bind ViewModel.PqcSummary, Mode=OneWay}" TextWrapping="Wrap" Foreground="{ThemeResource SubtleTextBrush}" VerticalAlignment="Center" />
+                    </Border>
+                </Grid>
+
+                <ItemsRepeater ItemsSource="{x:Bind ViewModel.PqcChecks}">
+                    <ItemsRepeater.Layout>
+                        <helpers:FlowGridLayout MinItemWidth="360" ColumnSpacing="12" RowSpacing="12" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PqcCheckViewModel">
+                            <Border Style="{StaticResource PanelStyle}" Padding="16,14">
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind Area}" Style="{StaticResource SectionLabelStyle}" VerticalAlignment="Center" />
+                                        <Border Grid.Column="1" CornerRadius="3" Padding="8,2" Background="{x:Bind helpers:Ui.Brush(StatusColor)}">
+                                            <TextBlock Text="{x:Bind StatusText}" FontSize="11" FontWeight="Bold" Foreground="White" />
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Text="{x:Bind Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind Detail}" FontSize="12.5" TextWrapping="Wrap" Foreground="{ThemeResource SubtleTextBrush}" />
+                                    <TextBlock Text="{x:Bind Recommendation}" FontSize="12.5" TextWrapping="Wrap" FontWeight="SemiBold"
+                                               Visibility="{x:Bind helpers:Ui.VisibleIfText(Recommendation)}" />
+                                    <TextBlock Text="{x:Bind EvidenceText}" FontSize="11" TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}" Foreground="{ThemeResource DimTextBrush}"
+                                               IsTextSelectionEnabled="True" Visibility="{x:Bind helpers:Ui.VisibleIfText(EvidenceText)}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>

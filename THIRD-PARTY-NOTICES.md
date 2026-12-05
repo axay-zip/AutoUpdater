@@ -61,7 +61,16 @@ user already has it installed; not shipped.
 | Scoop | Optional provider | VERIFY (check the LICENSE file in the Scoop repository) | https://github.com/ScoopInstaller/Scoop |
 | Windows components (WMI/CIM, Windows Update Agent API, Windows.Management.Deployment, System Restore, `shutdown.exe`, `explorer.exe`) | Inventory, drivers, Store/MSIX packages, restore points, restart | Part of Windows (Microsoft Windows license) | https://learn.microsoft.com/windows/ |
 
-## 6. Fonts, icons and images
+## 6. Public data downloaded at runtime (not bundled)
+
+| Data | Used for | License / terms | URL |
+|---|---|---|---|
+| CISA Known Exploited Vulnerabilities catalog | Flagging actively exploited CVEs | CC0 1.0 (stated in the cisagov/kev-data repository) | https://www.cisa.gov/known-exploited-vulnerabilities-catalog |
+| NVD CVE API 2.0 | Affected version ranges for mapped apps | U.S. government data; notice "This product uses data from the NVD API but is not endorsed or certified by the NVD." shown in the app (VERIFY wording) | https://nvd.nist.gov/developers |
+| LOLDrivers | Vulnerable/malicious driver hashes | Apache-2.0 — `licenses/LOLDrivers-LICENSE.txt` | https://www.loldrivers.io |
+| Microsoft Lifecycle dates (`src/App.Security/Data/windows-lifecycle.json`) | Windows end-of-servicing warnings | Facts from public Microsoft documentation (VERIFY dates) | https://learn.microsoft.com/lifecycle/products/ |
+
+## 7. Fonts, icons and images
 
 | Name | Used for | License | Bundled? |
 |---|---|---|---|
@@ -70,7 +79,7 @@ user already has it installed; not shipped.
 | App icon (`src/App.UI/Assets/AppIcon.ico/.png`) | Window, installer and shortcut icon | Original artwork created for this project (drawn by a script); MIT with the project | Yes (project's own) |
 | UI preview images (`docs/preview/*.png`, `mockup.html`) | Documentation | Original, MIT with the project; contain placeholder data only | Repo only |
 
-## 7. Code snippets and reference material
+## 8. Code snippets and reference material
 
 No source code was copied from other projects or websites. The following public documentation was used as a
 **reference for facts** (constant values, API names), not copied:
@@ -80,10 +89,11 @@ No source code was copied from other projects or websites. The following public 
 | winget-cli `returnCodes.md` (https://github.com/microsoft/winget-cli/blob/master/doc/windows/package-manager/winget/returnCodes.md) | WinGet `0x8A15xxxx` exit code meanings | `src/App.Diagnostics/KnownErrorCodes.cs` (some entries marked VERIFY) |
 | Win32 / MSI / WinINet / Windows Update Agent error code documentation (learn.microsoft.com) | Error code meanings | `src/App.Diagnostics/KnownErrorCodes.cs` |
 | Win32 API docs: `GetSystemPowerStatus`, `GetFirmwareType`, `GetSystemMetrics`, `GetDpiForWindow` | P/Invoke declarations written from the documented signatures | `src/App.Hardware/Interop/NativeMethods.cs`, `src/App.UI/MainWindow.xaml.cs` |
+| Microsoft speculative-execution guidance (SpeculationControl / KB4074629), CNG algorithm ids, TBS API, X.509 ML-DSA OIDs (NIST CSOR) | Flag bits, algorithm names and OIDs written from public documentation | `src/App.Security/Interop`, `src/App.Security/Checks`, `src/App.Security/Pqc` |
 | DMTF SMBIOS specification (System Enclosure chassis types) | Chassis type numbers | `src/App.Hardware/Profile/DeviceProfileClassifier.cs` |
 | Windows Update Agent API, `SystemRestore.CreateRestorePoint` docs | COM ProgIDs, result codes, restore point type values | `src/App.Hardware/Drivers/*`, `src/App.Hardware/Inventory/SystemStateServices.cs` |
 
-## 8. License impact summary
+## 9. License impact summary
 
 * **No copyleft dependencies**: nothing in this project is GPL, LGPL, AGPL or "non-commercial". You can license your
   own code under MIT and distribute binaries commercially or non-commercially.

@@ -303,6 +303,9 @@ public sealed partial class UpdateRowViewModel : ObservableObject
 
     partial void OnPercentChanged(double? value) => OnPropertyChanged(nameof(PercentValue));
 
+    /// <summary>List items are announced by screen readers using ToString(); without this they read the type name.</summary>
+    public override string ToString() => $"{Name}, {VersionText}, {StatusText}";
+
     private static int StableHash(string s)
     {
         unchecked

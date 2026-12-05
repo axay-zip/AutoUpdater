@@ -24,9 +24,9 @@ public sealed class WindowsUpdateStatusService(IRebootStatusService reboot, ILog
 
         try
         {
-            var pending = WindowsUpdateAgent.SearchPendingSoftwareTitles();
+            var pending = WindowsUpdateAgent.SearchPendingSoftwareUpdates();
             logger.LogInformation("Windows Update: {Count} pending update(s), reboot pending={Reboot}", pending.Count, status.RebootPending);
-            return status with { PendingUpdates = pending };
+            return status with { PendingUpdates = pending.Select(p => p.Title).ToList(), PendingDetails = pending };
         }
         catch (Exception ex) when (ex is COMException or InvalidOperationException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
         {

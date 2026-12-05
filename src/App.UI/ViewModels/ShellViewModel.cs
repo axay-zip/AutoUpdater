@@ -85,6 +85,11 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public int DriversCount => state.Drivers?.UpdatesAvailable ?? 0;
 
+    /// <summary>High/critical security findings (badge on the Security menu item).</summary>
+    public int SecurityCount => state.Security?.HighOrCriticalCount ?? 0;
+
+    public bool HasSecurityIssues => SecurityCount > 0;
+
     public bool HasAppUpdates => (state.Software?.UpdatesAvailable ?? 0) > 0;
 
     public bool HasDriverUpdates => (state.Drivers?.UpdatesAvailable ?? 0) > 0;
@@ -110,6 +115,11 @@ public sealed partial class ShellViewModel : ObservableObject
             OnPropertyChanged(nameof(ProfileGlyph));
             OnPropertyChanged(nameof(PaneMode));
             OnPropertyChanged(nameof(ShowBattery));
+        }
+        else if (e.PropertyName is nameof(AppState.Security))
+        {
+            OnPropertyChanged(nameof(SecurityCount));
+            OnPropertyChanged(nameof(HasSecurityIssues));
         }
         else if (e.PropertyName is nameof(AppState.Power))
         {

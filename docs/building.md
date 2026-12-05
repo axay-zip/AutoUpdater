@@ -95,9 +95,13 @@ Use a fresh Windows 10 1809+ and a Windows 11 VM (Hyper-V "Quick Create" or simi
 7. Failure path: open the app you are updating, then update it → "is running — files are locked" with numbered steps.
 8. Drivers page: Install a pending driver (if offered) → UAC prompt → restore point → result; decline UAC once → "Administrator permission was declined".
 9. Profile override → Handheld: top navigation, large tiles, gamepad hints; LB/RB switch sections.
-10. Check logs in `%LocalAppData%\AutoUpdater\logs` contain no user name, e-mail or full user profile path.
-11. Uninstall from Settings → Apps → the install folder is removed; settings/logs remain by design.
-12. Repeat 1–3 for `-arm64` on an ARM64 device or VM.
+10. Security page (online): after the scan the check completes, the Data sources banner shows CISA KEV, NVD and LOLDrivers
+    with today's time, findings open with details/steps, and the Post-quantum readiness tab shows a score and cards.
+11. Security page (offline): disconnect the network and press **Check now** → it still completes using the cached data and the
+    banner says "Offline: using the copy from …"; with Settings › "Look up installed app versions in NVD" off, no NVD lookups run.
+12. Check logs in `%LocalAppData%\AutoUpdater\logs` contain no user name, e-mail, full user profile path or NVD API key.
+13. Uninstall from Settings → Apps → the install folder is removed; settings, logs and the security cache remain by design.
+14. Repeat 1–3 for `-arm64` on an ARM64 device or VM.
 
 ## Choosing the .NET version
 

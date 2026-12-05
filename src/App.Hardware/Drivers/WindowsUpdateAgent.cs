@@ -57,21 +57,49 @@ internal static class WindowsUpdateAgent
         return list;
     }
 
-    /// <summary>Titles of offered, not-installed, non-hidden software (quality/feature/definition) updates.</summary>
-    public static IReadOnlyList<string> SearchPendingSoftwareTitles()
+    /// <summary>
+    /// Offered, not-installed, non-hidden software (quality/feature/definition) updates with Microsoft's severity
+    /// (IUpdate.MsrcSeverity), CVE ids (IUpdate.CveIDs) and KB numbers (IUpdate.KBArticleIDs).
+    /// </summary>
+    public static IReadOnlyList<Core.Models.PendingWindowsUpdate> SearchPendingSoftwareUpdates()
     {
         var session = CreateSession();
         dynamic searcher = session.CreateUpdateSearcher();
         dynamic result = searcher.Search("IsInstalled=0 and IsHidden=0 and Type='Software'");
         dynamic updates = result.Updates;
-        var titles = new List<string>();
+        var list = new List<Core.Models.PendingWindowsUpdate>();
         int count = updates.Count;
         for (var i = 0; i < count; i++)
         {
-            titles.Add((string)updates[i].Title);
+            dynamic u = updates[i];
+            list.Add(new Core.Models.PendingWindowsUpdate(
+                (string)u.Title,
+                TryGet<string>(() => (string)u.MsrcSeverity) is { Length: > 0 } sev ? sev : null,
+                ReadStrings(() => u.CveIDs),
+                ReadStrings(() => u.KBArticleIDs).Select(k => "KB" + k).ToList()));
         }
 
-        return titles;
+        return list;
+    }
+
+    /// <summary>Reads an IStringCollection (Count + indexer) into a list; empty on any COM error.</summary>
+    private static List<string> ReadStrings(Func<dynamic> get)
+    {
+        var values = new List<string>();
+        try
+        {
+            dynamic collection = get();
+            int n = collection.Count;
+            for (var i = 0; i < n; i++)
+            {
+                values.Add((string)collection[i]);
+            }
+        }
+        catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or InvalidCastException)
+        {
+        }
+
+        return values;
     }
 
     /// <summary>

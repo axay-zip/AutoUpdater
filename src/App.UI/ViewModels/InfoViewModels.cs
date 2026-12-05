@@ -349,6 +349,16 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public bool CreateRestorePoint { get => S.CreateRestorePointBeforeDrivers; set => Set(() => S.CreateRestorePointBeforeDrivers = value); }
 
+    public bool EnableSecurityScan { get => S.EnableSecurityScan; set => Set(() => S.EnableSecurityScan = value); }
+
+    public bool EnableNvdLookups { get => S.EnableNvdLookups; set => Set(() => S.EnableNvdLookups = value); }
+
+    public bool HasNvdApiKey => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(Core.Settings.EnvironmentOverrides.NvdApiKey));
+
+    public string NvdKeyText => HasNvdApiKey
+        ? "An NVD API key is set (AUTOUPDATER_NVD_API_KEY): faster lookups."
+        : "No NVD API key: lookups are limited to about 5 per 30 seconds. Set AUTOUPDATER_NVD_API_KEY (free key from nvd.nist.gov) to speed them up.";
+
     public double MaxRetries { get => S.MaxRetries; set => Set(() => S.MaxRetries = Math.Clamp((int)value, 1, 5)); }
 
     public double MinimumBatteryPercent { get => S.MinimumBatteryPercent; set => Set(() => S.MinimumBatteryPercent = Math.Clamp((int)value, 20, 90)); }

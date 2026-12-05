@@ -21,6 +21,10 @@ when reporting an issue.
 | Restore point not created | System Restore off, or one was created < 24 h ago | Enable System Protection for C:, or continue without |
 | Drivers page lists hardware you no longer have (e.g. an old graphics card) | Windows Update is offering a driver for a hardware ID that no connected device or installed driver matches, or a driver is still installed for a disconnected device | The row says "Device not found on this PC" / "Device not connected" and is never selected. Check **Details & data source** in the drawer; remove old devices via Device Manager → View → Show hidden devices |
 | "Restart required" | Windows Update or the servicing stack flagged a pending restart (same signal as Settings › Windows Update) | Restart Windows |
+| Security check takes minutes the first time | NVD rate limit without an API key (~5 lookups / 30 s) | Wait, or set `AUTOUPDATER_NVD_API_KEY`; results are cached 24 h |
+| Security finding says "Possible match" | Name-only match, or NVD lists all versions / uses a different version scheme | Open the CVE links and compare with the vendor advisory; ignore if your version is not affected |
+| "Known vulnerable driver" | A driver file matches the LOLDrivers list by SHA-256 | Update/uninstall the software that installed it; turn on the vulnerable driver blocklist and Memory integrity |
+| Security data sources show "Offline" | No internet; the last downloaded copy is used | Reconnect and press Check now |
 | Wrong device profile | Unusual SMBIOS data | Use the profile chip (title bar) or Settings → Diagnostic override; please report the model |
 | Battery health "Unavailable" | Firmware/driver does not expose design capacity to standard users | Expected on some devices |
 | BIOS status "Verify on the vendor portal" | No reference data for this model | Use the support portal link; optionally maintain a catalog (see `docs/samples`) |

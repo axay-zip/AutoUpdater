@@ -29,6 +29,16 @@
                 </StackPanel>
             </Border>
 
+            <TextBlock Text="SECURITY CHECK" Style="{StaticResource SectionLabelStyle}" />
+            <Border Style="{StaticResource PanelStyle}" Padding="16">
+                <StackPanel Spacing="10">
+                    <ToggleSwitch Header="Check for known vulnerabilities and post-quantum readiness after each scan" IsOn="{x:Bind ViewModel.EnableSecurityScan, Mode=TwoWay}" />
+                    <ToggleSwitch Header="Look up installed app versions in NVD (sends only product name and version, never your app list)" IsOn="{x:Bind ViewModel.EnableNvdLookups, Mode=TwoWay}" />
+                    <TextBlock Text="{x:Bind ViewModel.NvdKeyText}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" TextWrapping="Wrap" />
+                    <TextBlock Text="CISA KEV and LOLDrivers data are downloaded and matched on this PC. Results are cached in %LocalAppData%\AutoUpdater\security." FontSize="12" Foreground="{ThemeResource DimTextBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
             <TextBlock Text="DEVICE PROFILE" Style="{StaticResource SectionLabelStyle}" />
             <Border Style="{StaticResource PanelStyle}" Padding="16">
                 <ComboBox Header="Diagnostic override (Auto = detect at launch)" ItemsSource="{x:Bind ViewModel.ProfileOptions}"
