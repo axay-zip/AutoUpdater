@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ISoftwareProvider implementations: WinGet (winget + msstore sources), Appx/MSIX/Store, Registry, Chocolatey, Scoop. -->
+  <PropertyGroup>
+    <TargetFramework>$(AppWindowsTfm)</TargetFramework>
+    <AssemblyName>AutoUpdater.Providers</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\App.Core\App.Core.csproj" />
+  </ItemGroup>
+</Project>

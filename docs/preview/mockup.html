@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AutoUpdater – UI preview</title>
+<style>
+  :root{
+    --bg:#1c1c1f; --mica:#202024; --layer:#2a2a2f; --layer2:#323238; --stroke:#3a3a42;
+    --text:#f3f3f3; --sub:#a9a9b3; --dim:#7c7c86;
+    --accent:#4cc2ff; --blue:#0a64c8; --orange:#d9620f; --green:#13883b; --purple:#6b3fb5; --red:#c42b1c; --teal:#007a7a; --amber:#b88200;
+    --ico:"Segoe Fluent Icons","Segoe MDL2 Assets";
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;font-size:14px;overflow:hidden}
+  .i{font-family:var(--ico);font-style:normal;font-weight:normal}
+  .win{display:grid;grid-template-rows:40px 1fr;height:100vh;background:linear-gradient(135deg,#1e2230 0%,#1c1c1f 45%,#201c26 100%)}
+  /* title bar */
+  .tb{display:flex;align-items:center;gap:12px;padding:0 0 0 14px}
+  .tb .logo{width:18px;height:18px;border-radius:4px;background:linear-gradient(135deg,var(--accent),#2b6fd6);display:grid;place-items:center;font-size:11px;color:#002;font-weight:800}
+  .tb .name{font-size:12px;color:var(--sub)}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:12px;background:var(--layer);border:1px solid var(--stroke);font-size:12px;color:var(--sub)}
+  .chip b{color:var(--text);font-weight:600}
+  .tb .spacer{flex:1}
+  .caps{display:flex}
+  .caps span{width:46px;height:40px;display:grid;place-items:center;font-family:var(--ico);font-size:10px;color:var(--sub)}
+  /* body */
+  .body{display:grid;grid-template-columns:240px 1fr;min-height:0}
+  .nav{padding:6px 6px;display:flex;flex-direction:column;gap:2px}
+  .nav .search{margin:4px 6px 10px;padding:7px 10px;border-radius:6px;background:var(--layer);border:1px solid var(--stroke);color:var(--dim);font-size:13px;display:flex;justify-content:space-between}
+  .nav a{display:flex;align-items:center;gap:14px;padding:9px 12px;border-radius:6px;color:var(--text);text-decoration:none;position:relative;font-size:14px}
+  .nav a .i{font-size:16px;width:18px}
+  .nav a.on{background:rgba(255,255,255,.06)}
+  .nav a.on:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--accent)}
+  .nav a .badge{margin-left:auto;background:var(--accent);color:#002;font-size:11px;font-weight:700;border-radius:10px;padding:0 7px}
+  .nav .grow{flex:1}
+  .content{background:rgba(255,255,255,.03);border-top-left-radius:8px;border-left:1px solid var(--stroke);border-top:1px solid var(--stroke);padding:24px 28px;overflow:hidden;display:flex;flex-direction:column;gap:18px;min-height:0}
+  .hdr{display:flex;align-items:flex-end;gap:16px}
+  .hdr h1{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-weight:600;font-size:30px;letter-spacing:-.3px}
+  .hdr .meta{color:var(--sub);font-size:13px;padding-bottom:6px}
+  .hdr .spacer{flex:1}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:5px;background:var(--layer2);border:1px solid var(--stroke);color:var(--text);font-size:13px;font-weight:500;white-space:nowrap}
+  .btn.primary{background:var(--accent);color:#00131f;border-color:transparent;font-weight:600}
+  .btn.danger{background:transparent;border-color:#6b2a24;color:#ff9a8f}
+  .toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+  .toggle .sw{width:36px;height:18px;border-radius:9px;border:1px solid var(--sub);position:relative}
+  .toggle .sw:after{content:"";position:absolute;left:3px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--sub)}
+  .toggle.on .sw{background:var(--accent);border-color:var(--accent)} .toggle.on .sw:after{left:21px;background:#002}
+  /* metro tiles */
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .tile{position:relative;height:150px;padding:16px 18px;color:#fff;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+  .tile .ti{position:absolute;right:14px;top:14px;font-size:22px;opacity:.85}
+  .tile .lbl{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;opacity:.9}
+  .tile .big{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;font-size:56px;font-weight:300;line-height:1}
+  .tile .big small{font-size:18px;font-weight:400;margin-left:6px;opacity:.85}
+  .tile .foot{font-size:12.5px;opacity:.88}
+  .tile .wm{position:absolute;right:-12px;bottom:-26px;font-size:110px;opacity:.12}
+  .t-blue{background:var(--blue)} .t-orange{background:var(--orange)} .t-green{background:var(--green)} .t-purple{background:var(--purple)} .t-teal{background:var(--teal)} .t-slate{background:#3b4a5c}
+  /* panels */
+  .split{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;min-height:0;flex:1}
+  .panel{background:var(--layer);border:1px solid var(--stroke);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .ph{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--stroke)}
+  .ph h2{font-size:15px;font-weight:600}
+  .ph .spacer{flex:1}
+  .seg{display:flex;background:var(--bg);border-radius:5px;padding:2px;font-size:12px}
+  .seg span{padding:3px 10px;border-radius:4px;color:var(--sub)} .seg span.on{background:var(--layer2);color:var(--text)}
+  .row{display:grid;grid-template-columns:22px 34px 1fr 150px 120px;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid rgba(255,255,255,.04)}
+  .row.sel{background:rgba(76,194,255,.08);box-shadow:inset 3px 0 var(--red)}
+  .cb{width:16px;height:16px;border-radius:3px;border:1px solid var(--sub)}
+  .cb.on{background:var(--accent);border-color:var(--accent);color:#002;font-family:var(--ico);font-size:10px;display:grid;place-items:center}
+  .appic{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font-weight:700;font-size:13px}
+  .an{font-weight:600;font-size:13.5px} .ap{color:var(--dim);font-size:12px}
+  .ver{font-size:12.5px;color:var(--sub);font-family:"Cascadia Mono",Consolas,monospace}
+  .ver b{color:var(--text);font-weight:600}
+  .src{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;padding:2px 7px;border-radius:3px;margin-right:4px}
+  .s-wg{background:#1d3e66;color:#8cc8ff} .s-ms{background:#3e2a66;color:#c9aaff} .s-rg{background:#4a3b1a;color:#ffd27a} .s-ch{background:#1f4a3a;color:#86e3b8} .s-wu{background:#123f4a;color:#7fe0f0}
+  .st{font-size:12px;display:flex;flex-direction:column;gap:4px}
+  .bar{height:3px;background:var(--layer2);border-radius:2px;overflow:hidden} .bar i{display:block;height:100%;background:var(--accent)}
+  .ok{color:#6ccb5f} .warn{color:#fce100} .err{color:#ff99a4}
+  /* remediation drawer */
+  .drawer .ph{border-top:3px solid var(--red)}
+  .dbody{padding:14px 16px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  .cause{display:flex;gap:12px;align-items:flex-start;background:rgba(196,43,28,.12);border:1px solid rgba(196,43,28,.45);border-radius:6px;padding:10px 12px}
+  .cause .i{color:#ff99a4;font-size:18px;margin-top:2px}
+  .cause h3{font-size:13.5px;font-weight:600}
+  .cause p{color:var(--sub);font-size:12.5px;margin-top:3px;line-height:1.45}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;font-size:12px}
+  .kv span:nth-child(odd){color:var(--dim)}
+  .steps{counter-reset:s;display:flex;flex-direction:column;gap:7px}
+  .steps div{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:8px;font-size:12.8px;line-height:1.4}
+  .steps div:before{content:counter(s);width:22px;height:22px;border-radius:50%;background:var(--layer2);border:1px solid var(--stroke);display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--accent)}
+  .steps code{font-family:"Cascadia Mono",Consolas,monospace;font-size:11.5px;background:var(--bg);padding:1px 5px;border-radius:3px}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+  .sectitle{font-size:11.5px;text-transform:uppercase;letter-spacing:1px;color:var(--dim);font-weight:600}
+  /* hardware strip */
+  .hw{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  .hwc{background:var(--layer);border:1px solid var(--stroke);border-radius:6px;padding:10px 12px;display:flex;gap:10px;align-items:center}
+  .hwc .i{font-size:20px;color:var(--accent)}
+  .hwc .k{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px}
+  .hwc .v{font-size:12.8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .infobar{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:6px;font-size:13px}
+  .infobar.warn{background:rgba(252,225,0,.09);border:1px solid rgba(252,225,0,.35);color:var(--text)}
+  .infobar.info{background:rgba(76,194,255,.09);border:1px solid rgba(76,194,255,.35);color:var(--text)}
+  .infobar .i{font-size:16px}
+  .infobar .spacer{flex:1}
+
+  /* ===== Handheld layout ===== */
+  body.handheld{font-size:17px}
+  body.handheld .body{grid-template-columns:1fr}
+  body.handheld .nav{display:none}
+  body.handheld .content{border-left:0;border-top-left-radius:0;padding:18px 26px 0}
+  .topnav{display:none}
+  body.handheld .topnav{display:flex;align-items:center;gap:6px;padding:4px 18px 0}
+  .topnav .bump{font-size:12px;font-weight:700;color:var(--dim);border:1px solid var(--stroke);border-radius:5px;padding:2px 8px}
+  .topnav a{display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:8px;color:var(--sub);font-size:17px;min-height:48px;text-decoration:none}
+  .topnav a.on{color:var(--text);background:rgba(255,255,255,.07);box-shadow:inset 0 -3px var(--accent)}
+  .topnav a .i{font-size:19px}
+  body.handheld .hdr h1{font-size:34px}
+  body.handheld .tiles{grid-template-columns:repeat(3,1fr);gap:14px}
+  body.handheld .tile{height:176px;padding:20px 22px}
+  body.handheld .tile .lbl{font-size:15px}
+  body.handheld .tile .big{font-size:64px}
+  body.handheld .tile .foot{font-size:15px}
+  .tile.focus{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px rgba(76,194,255,.55)}
+  .bigbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .bigbtn{min-height:64px;border-radius:8px;background:var(--layer);border:1px solid var(--stroke);display:flex;align-items:center;gap:14px;padding:0 20px;font-size:17px;font-weight:600}
+  .bigbtn .i{font-size:22px;color:var(--accent)}
+  .bigbtn small{display:block;font-size:13px;color:var(--sub);font-weight:400}
+  .padbar{margin-top:auto;display:flex;gap:26px;align-items:center;padding:12px 26px;margin-left:-26px;margin-right:-26px;background:rgba(0,0,0,.35);border-top:1px solid var(--stroke);font-size:15px;color:var(--sub)}
+  .padbar .k{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:800;font-size:13px;color:#111;margin-right:8px}
+  .padbar .spacer{flex:1}
+
+  /* ===== VM layout (compact) ===== */
+  body.vm .body{grid-template-columns:52px 1fr}
+  body.vm .nav a span.t, body.vm .nav .search, body.vm .nav a .badge{display:none}
+  body.vm .nav a{justify-content:center;padding:10px 0}
+  body.vm .nav a .i{width:auto}
+  body.vm .content{padding:18px 20px;gap:14px}
+  body.vm .tiles{grid-template-columns:repeat(4,1fr);gap:8px}
+  body.vm .tile{height:122px;padding:13px 15px}
+  body.vm .tile .big{font-size:44px}
+  body.vm .split{grid-template-columns:1fr 1fr}
+  body.vm .row{grid-template-columns:22px 30px 1fr 130px 90px;padding:8px 12px}
+  .view{display:none} body.desktop .v-desktop, body.handheld .v-handheld, body.vm .v-vm{display:flex}
+  .view.grid{display:none} body.desktop .v-desktop.grid, body.handheld .v-handheld.grid, body.vm .v-vm.grid{display:grid}
+</style>
+</head>
+<body>
+<div class="win">
+  <!-- Title bar -->
+  <div class="tb">
+    <div class="logo">A</div>
+    <div class="name">AutoUpdater</div>
+    <span class="chip view v-desktop"><span class="i">&#xE7F4;</span> Profile: <b>Desktop</b> · auto-detected <span class="i" style="font-size:9px">&#xE70D;</span></span>
+    <span class="chip view v-handheld"><span class="i">&#xE7FC;</span> Profile: <b>Handheld</b> · auto-detected <span class="i" style="font-size:9px">&#xE70D;</span></span>
+    <span class="chip view v-vm"><span class="i">&#xE7F8;</span> Profile: <b>Virtual Machine</b> · Hyper-V <span class="i" style="font-size:9px">&#xE70D;</span></span>
+    <span class="chip"><span class="i" style="color:#fce100">&#xEA18;</span> Standard user · elevates on demand</span>
+    <span class="chip view v-desktop v-vm"><span class="i">&#xE7C3;</span> Dry-run <b>Off</b></span>
+    <span class="chip view v-handheld"><span class="i" style="color:#fce100">&#xE859;</span> Battery <b>64%</b> · not charging</span>
+    <div class="spacer"></div>
+    <div class="caps"><span>&#xE921;</span><span>&#xE922;</span><span>&#xE8BB;</span></div>
+  </div>
+
+  <!-- Handheld top nav -->
+  <div class="topnav">
+    <span class="bump">LB</span>
+    <a class="on"><span class="i">&#xE80F;</span>Home</a>
+    <a><span class="i">&#xE71D;</span>Apps</a>
+    <a><span class="i">&#xE772;</span>Drivers</a>
+    <a><span class="i">&#xE7F4;</span>System</a>
+    <a><span class="i">&#xE950;</span>BIOS</a>
+    <a><span class="i">&#xE81C;</span>Activity</a>
+    <a><span class="i">&#xE713;</span></a>
+    <span class="bump">RB</span>
+  </div>
+
+  <div class="body">
+    <!-- Left NavigationView -->
+    <nav class="nav">
+      <div class="search">Search apps &amp; drivers <span class="i">&#xE721;</span></div>
+      <a class="on"><span class="i">&#xE80F;</span><span class="t">Dashboard</span></a>
+      <a><span class="i">&#xE71D;</span><span class="t">Apps</span><span class="badge">12</span></a>
+      <a><span class="i">&#xE772;</span><span class="t">Drivers</span><span class="badge">3</span></a>
+      <a><span class="i">&#xE7F4;</span><span class="t">System Info</span></a>
+      <a><span class="i">&#xE950;</span><span class="t">BIOS Advisor</span></a>
+      <a><span class="i">&#xE81C;</span><span class="t">Activity &amp; Logs</span></a>
+      <a><span class="i">&#xE8F1;</span><span class="t">Exclusions</span></a>
+      <div class="grow"></div>
+      <a><span class="i">&#xE713;</span><span class="t">Settings</span></a>
+    </nav>
+
+    <main class="content">
+      <div class="hdr">
+        <h1>Dashboard</h1>
+        <div class="meta">Last scan 2 min ago · 214 apps · 168 devices</div>
+        <div class="spacer"></div>
+        <span class="view v-desktop v-vm toggle"><span class="sw"></span>Dry-run</span>
+        <span class="btn view v-desktop v-vm"><span class="i">&#xE72C;</span>Scan now</span>
+        <span class="btn primary view v-desktop v-vm"><span class="i">&#xE896;</span>Update all (12)</span>
+      </div>
+
+      <!-- Handheld AC warning -->
+      <div class="infobar warn view v-handheld">
+        <span class="i" style="color:#fce100">&#xE7BA;</span>
+        <span><b>Connect AC power</b> before driver installs or firmware steps. Battery is at 64% and not charging (minimum 50% + AC required).</span>
+        <span class="spacer"></span>
+      </div>
+      <!-- VM banner -->
+      <div class="infobar info view v-vm">
+        <span class="i" style="color:var(--accent)">&#xE946;</span>
+        <span><b>Running as a Hyper-V guest.</b> Firmware/BIOS is managed by the host hypervisor. Battery and handheld tiles are hidden; guest integration drivers are prioritized.</span>
+      </div>
+
+      <!-- Metro tiles: Desktop / VM -->
+      <div class="tiles view v-desktop v-vm grid">
+        <div class="tile t-blue"><span class="i ti">&#xE71D;</span><span class="lbl">Apps outdated</span><div class="big">12<small>of 214</small></div><span class="foot">8 winget · 2 Store · 1 Chocolatey · 1 manual</span><span class="i wm">&#xE71D;</span></div>
+        <div class="tile t-orange"><span class="i ti">&#xE772;</span><span class="lbl">Drivers pending</span><div class="big">3</div><span class="foot view v-desktop">Chipset · GPU · NVMe — reboot likely</span><span class="foot view v-vm">Hyper-V integration · display · NIC</span><span class="i wm">&#xE772;</span></div>
+        <div class="tile t-green"><span class="i ti">&#xE95E;</span><span class="lbl">System health</span><div class="big">92<small>/ 100</small></div><span class="foot">Disk 61% free · TPM 2.0 · Secure Boot on</span><span class="i wm">&#xE95E;</span></div>
+        <div class="tile t-purple view v-desktop"><span class="i ti">&#xE950;</span><span class="lbl">BIOS status</span><div class="big" style="font-size:30px;font-weight:400">Update listed</div><span class="foot">ASUS PRIME B650-PLUS · 2613 → 3024 · advisory only</span><span class="i wm">&#xE950;</span></div>
+        <div class="tile t-teal view v-vm"><span class="i ti">&#xE7F8;</span><span class="lbl">Guest tools</span><div class="big" style="font-size:30px;font-weight:400">Hyper-V IS</div><span class="foot">Integration services current · VMBus OK</span><span class="i wm">&#xE7F8;</span></div>
+      </div>
+
+      <!-- Metro tiles: Handheld -->
+      <div class="tiles view v-handheld grid">
+        <div class="tile t-blue focus"><span class="i ti">&#xE71D;</span><span class="lbl">Apps outdated</span><div class="big">7</div><span class="foot">Incl. Armoury Crate SE overlay</span><span class="i wm">&#xE71D;</span></div>
+        <div class="tile t-orange"><span class="i ti">&#xE772;</span><span class="lbl">Drivers pending</span><div class="big">2</div><span class="foot">AMD APU graphics · Controller HID</span><span class="i wm">&#xE772;</span></div>
+        <div class="tile t-slate"><span class="i ti">&#xE83F;</span><span class="lbl">Battery</span><div class="big">64<small>%</small></div><span class="foot">Health 91% · 312 cycles</span><span class="i wm">&#xE83F;</span></div>
+        <div class="tile t-green"><span class="i ti">&#xE95E;</span><span class="lbl">System health</span><div class="big">88</div><span class="foot">Storage 42 GB free</span><span class="i wm">&#xE95E;</span></div>
+        <div class="tile t-purple"><span class="i ti">&#xE950;</span><span class="lbl">BIOS status</span><div class="big" style="font-size:34px;font-weight:400">Advisory</div><span class="foot">ROG Ally RC71L · 330 → 341</span><span class="i wm">&#xE950;</span></div>
+        <div class="tile t-teal"><span class="i ti">&#xE7FC;</span><span class="lbl">Controller</span><div class="big" style="font-size:34px;font-weight:400">Connected</div><span class="foot">Firmware check via vendor app</span><span class="i wm">&#xE7FC;</span></div>
+      </div>
+      <div class="bigbtns view v-handheld grid">
+        <div class="bigbtn"><span class="i">&#xE896;</span><div>Update all apps<small>7 updates · ~1.2 GB</small></div></div>
+        <div class="bigbtn"><span class="i">&#xE72C;</span><div>Scan again<small>Last scan 2 min ago</small></div></div>
+        <div class="bigbtn"><span class="i">&#xE81C;</span><div>Failures &amp; fixes<small>1 needs attention</small></div></div>
+      </div>
+
+      <!-- Master / detail -->
+      <div class="split view v-desktop v-vm grid">
+        <section class="panel">
+          <div class="ph"><h2>Pending updates</h2><span class="seg"><span class="on">All</span><span>Apps</span><span>Drivers</span><span>Failed</span></span><span class="spacer"></span><span class="btn"><span class="i">&#xE71C;</span>Source</span></div>
+          <div class="row">
+            <div class="cb on">&#xE73E;</div><div class="appic" style="background:#1e4fa3">VS</div>
+            <div><div class="an">Visual Studio Code</div><div class="ap"><span class="src s-wg">winget</span>Microsoft Corporation</div></div>
+            <div class="ver">1.95.3 → <b>1.96.0</b></div>
+            <div class="st"><span>Downloading 64%</span><div class="bar"><i style="width:64%"></i></div></div>
+          </div>
+          <div class="row sel">
+            <div class="cb on">&#xE73E;</div><div class="appic" style="background:#2d8cff">Zm</div>
+            <div><div class="an">Zoom Workplace</div><div class="ap"><span class="src s-wg">winget</span>Zoom Video Communications</div></div>
+            <div class="ver">6.2.5 → <b>6.3.0</b></div>
+            <div class="st err"><span><span class="i">&#xEA39;</span> Failed · app running</span></div>
+          </div>
+          <div class="row view v-vm grid">
+            <div class="cb on">&#xE73E;</div><div class="appic" style="background:#0e6a8a">HV</div>
+            <div><div class="an">Microsoft Hyper-V Video</div><div class="ap"><span class="src s-wu">Windows Update</span>Guest integration · 2024-05-10</div></div>
+            <div class="ver">10.0.26100.1 → <b>10.0.26100.2454</b></div>
+            <div class="st warn"><span><span class="i">&#xE7E8;</span> Queued · reboot req.</span></div>
+          </div>
+          <div class="row view v-desktop grid">
+            <div class="cb on">&#xE73E;</div><div class="appic" style="background:#76b900;color:#111">NV</div>
+            <div><div class="an">NVIDIA GeForce RTX 4070</div><div class="ap"><span class="src s-wu">Windows Update</span>Display adapter · 2024-09-12</div></div>
+            <div class="ver">32.0.15.6094 → <b>32.0.15.6614</b></div>
+            <div class="st warn"><span><span class="i">&#xE7E8;</span> Queued · reboot req.</span></div>
+          </div>
+          <div class="row">
+            <div class="cb on">&#xE73E;</div><div class="appic" style="background:#5b2d8f">Wa</div>
+            <div><div class="an">WhatsApp</div><div class="ap"><span class="src s-ms">msstore</span>WhatsApp Inc.</div></div>
+            <div class="ver">2.2446.4 → <b>2.2448.1</b></div>
+            <div class="st"><span>Ready</span></div>
+          </div>
+          <div class="row">
+            <div class="cb"></div><div class="appic" style="background:#7a5a14">7z</div>
+            <div><div class="an">7-Zip</div><div class="ap"><span class="src s-ch">choco</span>Igor Pavlov</div></div>
+            <div class="ver">24.07 → <b>24.08</b></div>
+            <div class="st"><span>Ready</span></div>
+          </div>
+          <div class="row">
+            <div class="cb"></div><div class="appic" style="background:#444">Ps</div>
+            <div><div class="an">Acme PDF Studio</div><div class="ap"><span class="src s-rg">Registry</span>No silent package</div></div>
+            <div class="ver">11.2 → <b>12.0</b></div>
+            <div class="st" style="color:var(--sub)"><span><span class="i">&#xE8A7;</span> Manual update</span></div>
+          </div>
+          <div class="row view v-vm grid">
+            <div class="cb on">&#xE73E;</div><div class="appic" style="background:#0e6a8a">NI</div>
+            <div><div class="an">Hyper-V Network Adapter</div><div class="ap"><span class="src s-wu">Windows Update</span>Guest NIC · 2024-05-10</div></div>
+            <div class="ver">10.0.26100.1 → <b>10.0.26100.2454</b></div>
+            <div class="st"><span>Ready</span></div>
+          </div>
+          <div class="row view v-desktop grid">
+            <div class="cb on">&#xE73E;</div><div class="appic" style="background:#b4441a">AM</div>
+            <div><div class="an">AMD Chipset (PCI)</div><div class="ap"><span class="src s-wu">Windows Update</span>System device · 2024-03-01</div></div>
+            <div class="ver">6.10.17 → <b>6.10.22</b></div>
+            <div class="st"><span>Ready</span></div>
+          </div>
+        </section>
+
+        <!-- Remediation drawer -->
+        <section class="panel drawer">
+          <div class="ph"><span class="i err" style="font-size:16px">&#xEA39;</span><h2>Why did Zoom Workplace fail?</h2><span class="spacer"></span><span class="i" style="color:var(--sub)">&#xE8BB;</span></div>
+          <div class="dbody">
+            <div class="cause"><span class="i">&#xE8A0;</span><div>
+              <h3>Application is running — installer files are locked</h3>
+              <p>The installer could not replace <code style="font-family:Consolas">Zoom.exe</code> because Zoom is open (2 processes). Nothing was changed; your current version still works.</p>
+            </div></div>
+            <div class="kv">
+              <span>Category</span><span>FileInUse · retryable</span>
+              <span>Exit code</span><span>0x80070020 (ERROR_SHARING_VIOLATION)</span>
+              <span>Source</span><span>winget · Zoom.Zoom · attempt 1 of 3</span>
+            </div>
+            <div class="sectitle">Fix it manually</div>
+            <div class="steps">
+              <div><span>Save your work and close Zoom, including the tray icon (right-click → <b>Exit</b>).</span></div>
+              <div><span>Check no <code>Zoom.exe</code> remains in Task Manager → Details; end it if present.</span></div>
+              <div><span>Click <b>Close app &amp; retry</b> below, or run <code>winget upgrade --id Zoom.Zoom</code>.</span></div>
+              <div><span>Still failing? Download from the official page <b>zoom.us/download</b> and verify the signer is “Zoom Video Communications, Inc.”.</span></div>
+            </div>
+            <div class="acts">
+              <span class="btn primary"><span class="i">&#xE72C;</span>Close app &amp; retry</span>
+              <span class="btn"><span class="i">&#xE774;</span>Official download</span>
+              <span class="btn"><span class="i">&#xE8C8;</span>Copy diagnostics</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Hardware strip (desktop) -->
+      <div class="hw view v-desktop grid">
+        <div class="hwc"><span class="i">&#xE7F8;</span><div><div class="k">OS</div><div class="v">Windows 11 Pro 24H2 · x64</div></div></div>
+        <div class="hwc"><span class="i">&#xE950;</span><div><div class="k">CPU</div><div class="v">Ryzen 7 7800X3D · 8C/16T</div></div></div>
+        <div class="hwc"><span class="i">&#xE964;</span><div><div class="k">Memory</div><div class="v">32 GB DDR5-6000</div></div></div>
+        <div class="hwc"><span class="i">&#xE7F4;</span><div><div class="k">GPU</div><div class="v">RTX 4070 · 12 GB</div></div></div>
+        <div class="hwc"><span class="i">&#xEDA2;</span><div><div class="k">Storage</div><div class="v">2 TB NVMe · 61% free</div></div></div>
+        <div class="hwc"><span class="i">&#xE8D7;</span><div><div class="k">Board</div><div class="v">ASUS B650-PLUS · BIOS 2613</div></div></div>
+      </div>
+
+      <!-- Handheld gamepad hint bar -->
+      <div class="padbar view v-handheld">
+        <span><span class="k" style="background:#6ccb5f">A</span>Open</span>
+        <span><span class="k" style="background:#ff6b6b">B</span>Back</span>
+        <span><span class="k" style="background:#fce100">Y</span>Update all</span>
+        <span><span class="k" style="background:#4cc2ff">X</span>Scan</span>
+        <span class="spacer"></span>
+        <span>LB / RB switch section · D-pad moves focus</span>
+      </div>
+    </main>
+  </div>
+</div>
+<script>
+  document.body.className = (new URLSearchParams(location.search).get('view')) || 'desktop';
+</script>
+</body>
+</html>

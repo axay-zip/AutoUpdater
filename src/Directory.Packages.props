@@ -1,0 +1,30 @@
+<Project>
+  <!--
+    Central Package Management: every NuGet dependency and its pinned version lives here.
+    Projects reference packages WITHOUT a version (<PackageReference Include="..." />).
+    Licenses for each package are listed in THIRD-PARTY-NOTICES.md at the repository root.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- UI shell -->
+    <!-- WinUI component only (pulls Foundation, InteractiveExperiences, Base, WebView2). The full Microsoft.WindowsAppSDK
+         metapackage would also bundle ~50 MB of AI/ONNX/DirectML binaries this app does not use. -->
+    <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+
+    <!-- Libraries -->
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <PackageVersion Include="System.Management" Version="10.0.15" />
+
+    <!-- Tests (not shipped in the installer) -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+</Project>

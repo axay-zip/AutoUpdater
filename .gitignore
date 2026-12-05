@@ -1,0 +1,57 @@
+# --- Build output ---
+bin/
+obj/
+artifacts/
+[Dd]ebug/
+[Rr]elease/
+x64/
+ARM64/
+*.pri
+AppPackages/
+BundleArtifacts/
+
+# --- Visual Studio / Rider / VS Code ---
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+launchSettings.json
+
+# --- Test results / coverage ---
+TestResults/
+*.trx
+coverage*.json
+coverage*.xml
+
+# --- NuGet ---
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# --- Secrets & local config (never commit) ---
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.snk
+*.pvk
+secrets.json
+
+# --- Installer redistributables (download locally, see installer/redist/README.md) ---
+installer/redist/*.exe
+
+# --- Local app data accidentally copied in ---
+settings.json
+*.log
+
+# --- OS ---
+Thumbs.db
+desktop.ini
+.DS_Store

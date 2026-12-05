@@ -1,0 +1,16 @@
+{
+  "_comment": "Official support portals used by the informational BIOS advisor. Entries with \"verify\": true must be checked by a maintainer before release (see the publishing checklist in README.md). The app only links to these pages; it never downloads or flashes firmware.",
+  "vendors": [
+    { "match": ["ASUSTeK", "ASUS"], "name": "ASUS", "supportUrl": "https://www.asus.com/support/", "flashTool": "ASUS EZ Flash (inside UEFI setup); MyASUS on ASUS laptops and handhelds", "verify": false },
+    { "match": ["Micro-Star", "MSI"], "name": "MSI", "supportUrl": "https://www.msi.com/support", "flashTool": "MSI M-Flash (inside UEFI setup)", "verify": false },
+    { "match": ["Gigabyte"], "name": "GIGABYTE", "supportUrl": "https://www.gigabyte.com/Support", "flashTool": "GIGABYTE Q-Flash (inside UEFI setup)", "verify": false },
+    { "match": ["ASRock"], "name": "ASRock", "supportUrl": "https://www.asrock.com/support/index.asp", "flashTool": "ASRock Instant Flash (inside UEFI setup)", "verify": false },
+    { "match": ["Dell"], "name": "Dell", "supportUrl": "https://www.dell.com/support", "flashTool": "Dell Command | Update, or the BIOS update file from Dell Support for your Service Tag", "verify": false },
+    { "match": ["HP", "Hewlett"], "name": "HP", "supportUrl": "https://support.hp.com", "flashTool": "HP Support Assistant, or the BIOS SoftPaq for your exact model", "verify": false },
+    { "match": ["LENOVO"], "name": "Lenovo", "supportUrl": "https://support.lenovo.com", "flashTool": "Lenovo Vantage / Lenovo System Update, or the BIOS package for your machine type", "verify": false },
+    { "match": ["Microsoft Corporation"], "name": "Microsoft Surface", "supportUrl": "https://support.microsoft.com/surface", "flashTool": "Surface firmware is delivered through Windows Update", "verify": true },
+    { "match": ["Acer"], "name": "Acer", "supportUrl": "https://www.acer.com/support", "flashTool": "BIOS package for your exact model from Acer Support", "verify": true },
+    { "match": ["Valve"], "name": "Valve (Steam Deck)", "supportUrl": "https://help.steampowered.com", "flashTool": "Follow Valve's Steam Deck firmware instructions for Windows installs", "verify": true },
+    { "match": ["Framework"], "name": "Framework", "supportUrl": "https://frame.work", "flashTool": "Framework BIOS/firmware update instructions for your mainboard generation", "verify": true }
+  ]
+}

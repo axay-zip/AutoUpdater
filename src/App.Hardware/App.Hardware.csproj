@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Device profile detection, hardware inventory (WMI/CIM), drivers (PnP + Windows Update Agent), power, restore points, BIOS advisor. -->
+  <PropertyGroup>
+    <TargetFramework>$(AppWindowsTfm)</TargetFramework>
+    <AssemblyName>AutoUpdater.Hardware</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Management" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\App.Core\App.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="Data\bios-vendors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

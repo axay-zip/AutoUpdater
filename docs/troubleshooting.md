@@ -1,0 +1,29 @@
+# Troubleshooting
+
+Logs: **Activity & Logs → Open log folder** (`%LocalAppData%\AutoUpdater\logs`). Elevated actions log to
+`%ProgramData%\AutoUpdater\logs`. Sensitive data is redacted. Use **Copy diagnostics** in the remediation drawer
+when reporting an issue.
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| "Microsoft Store or App Installer (winget) is missing" | App Installer not installed/outdated, or Store removed by policy | Install/update **App Installer** from Microsoft Store; on managed PCs ask IT |
+| No winget results, scan is fast | winget source agreements not accepted / source broken | Run `winget source update` in a terminal; if it fails, `winget source reset --force` (admin) |
+| App update fails: "is running — files are locked" | App (or tray process) open | Close it fully (Task Manager → Details), then Retry |
+| "Downloaded installer does not match the expected checksum" | Publisher changed the installer; manifest not updated yet | Wait and retry later, or download from the official page and verify the signature. Never bypass the hash check |
+| "A proxy, firewall or TLS inspection blocked the download" | Corporate proxy, antivirus HTTPS scanning, wrong clock | Fix date/time, configure proxy in Settings, allow the host in antivirus |
+| "This installer needs you to click through it" | No silent installer | Use **Retry with installer window** |
+| "No automatic update source for this app" | Registry/portable app without a package manager | Follow the manual steps (official site, verify signature) |
+| UAC prompt never appears | Prompt hidden behind other windows | Look for the flashing shield in the taskbar |
+| "Administrator permission was declined" | UAC cancelled | Retry and choose **Yes**, or ask an administrator |
+| Driver search shows a Windows Update message | Windows Update service stopped/disabled or offline | Open Settings → Windows Update → Check for updates |
+| Driver install blocked: "Connect AC power" | Laptop/handheld on battery or below minimum charge | Plug in AC; adjust the minimum in Settings |
+| Driver update needs license terms | Update requires accepting a EULA | Install it from Settings → Windows Update → Optional updates |
+| Restore point not created | System Restore off, or one was created < 24 h ago | Enable System Protection for C:, or continue without |
+| Wrong device profile | Unusual SMBIOS data | Use the profile chip (title bar) or Settings → Diagnostic override; please report the model |
+| Battery health "Unavailable" | Firmware/driver does not expose design capacity to standard users | Expected on some devices |
+| BIOS status "Verify on the vendor portal" | No reference data for this model | Use the support portal link; optionally maintain a catalog (see `docs/samples`) |
+| App does not start on Windows 10 | OS older than 1809 or missing updates | Update Windows; check the log folder for errors |
+
+## Resetting
+
+Delete `%LocalAppData%\AutoUpdater\settings.json` to restore default settings (exclusions and pins are lost).

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unit tests for everything below the UI layer. All test data is placeholder data. -->
+  <PropertyGroup>
+    <TargetFramework>$(AppWindowsTfm)</TargetFramework>
+    <AssemblyName>AutoUpdater.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- Test names use underscores for readability. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\App.Core\App.Core.csproj" />
+    <ProjectReference Include="..\App.Diagnostics\App.Diagnostics.csproj" />
+    <ProjectReference Include="..\App.Hardware\App.Hardware.csproj" />
+    <ProjectReference Include="..\App.Providers\App.Providers.csproj" />
+  </ItemGroup>
+</Project>

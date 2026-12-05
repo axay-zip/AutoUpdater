@@ -1,0 +1,294 @@
+using AutoUpdater.Core.Abstractions;
+using AutoUpdater.Core.Diagnostics;
+using AutoUpdater.Core.Logging;
+using AutoUpdater.Core.Models;
+using AutoUpdater.Core.Orchestration;
+using AutoUpdater.Core.Settings;
+using AutoUpdater.UI.ViewModels;
+using Microsoft.Extensions.Logging;
+
+namespace AutoUpdater.UI.Services;
+
+/// <summary>Runs the full scan (profile, hardware, apps, drivers, BIOS) off the UI thread and publishes results into <see cref="AppState"/>.</summary>
+public sealed class ScanCoordinator(
+    AppState state,
+    IDeviceProfileDetector detector,
+    IHardwareInventoryService inventory,
+    SoftwareUpdateOrchestrator software,
+    IDriverProvider drivers,
+    IBiosAdvisor bios,
+    IPowerStatusService power,
+    ILogger<ScanCoordinator> logger) : IDisposable
+{
+    private CancellationTokenSource? cts;
+
+    public void Dispose() => cts?.Dispose();
+
+    public async Task DetectProfileAsync(bool force = false)
+    {
+        if (state.Profile is null || force)
+        {
+            state.Profile = await Task.Run(() => detector.DetectAsync(CancellationToken.None)).ConfigureAwait(true);
+        }
+
+        state.Power = power.GetPowerState();
+    }
+
+    public async Task ScanAllAsync()
+    {
+        if (state.IsBusy)
+        {
+            return;
+        }
+
+        cts?.Dispose();
+        cts = new CancellationTokenSource();
+        var ct = cts.Token;
+        state.IsBusy = true;
+        try
+        {
+            state.BusyText = "Detecting device…";
+            await DetectProfileAsync().ConfigureAwait(true);
+            var profile = state.Profile!;
+
+            state.BusyText = "Scanning apps, drivers and hardware…";
+            var invTask = Task.Run(() => inventory.CollectAsync(ct), ct);
+            var swTask = Task.Run(() => software.ScanAsync(ct), ct);
+            var drvTask = Task.Run(() => drivers.ScanAsync(profile.Profile, ct), ct);
+
+            state.Inventory = await Safe(invTask, "hardware inventory").ConfigureAwait(true) ?? state.Inventory;
+            state.BusyText = "Waiting for package sources…";
+            state.Software = await Safe(swTask, "software scan").ConfigureAwait(true) ?? state.Software;
+            state.BusyText = "Waiting for Windows Update driver search…";
+            state.Drivers = await Safe(drvTask, "driver scan").ConfigureAwait(true) ?? state.Drivers;
+
+            if (state.Inventory is not null)
+            {
+                state.Bios = bios.Advise(state.Inventory, profile);
+            }
+
+            RebuildRows();
+            state.LastScan = DateTimeOffset.Now;
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogInformation("Scan cancelled");
+        }
+        finally
+        {
+            state.IsBusy = false;
+            state.BusyText = string.Empty;
+        }
+    }
+
+    public void Cancel() => cts?.Cancel();
+
+    public void RebuildRows()
+    {
+        state.AppRows.Clear();
+        foreach (var item in state.Software?.Items ?? [])
+        {
+            state.AppRows.Add(new UpdateRowViewModel(item));
+        }
+
+        state.DriverRows.Clear();
+        foreach (var d in state.Drivers?.Drivers ?? [])
+        {
+            state.DriverRows.Add(new UpdateRowViewModel(d));
+        }
+
+        var (score, notes) = HealthScore.Calculate(state.Inventory, state.Software?.UpdatesAvailable ?? 0, state.Drivers?.UpdatesAvailable ?? 0, state.Drivers?.Problems ?? 0);
+        state.HealthScore = score;
+        state.HealthNotes = notes;
+        state.RebootRequired |= state.Inventory?.PendingReboot == true;
+        state.RaiseRowsRebuilt();
+    }
+
+    private async Task<T?> Safe<T>(Task<T> task, string what)
+        where T : class
+    {
+        try
+        {
+            return await task.ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "{What} failed", what);
+            return null;
+        }
+    }
+}
+
+/// <summary>Executes app/driver updates and maps progress + results back onto the shared rows.</summary>
+public sealed class UpdateCoordinator(
+    AppState state,
+    SoftwareUpdateOrchestrator orchestrator,
+    DriverUpdateCoordinator drivers,
+    IFailureDiagnosticEngine diagnostics,
+    ISettingsStore settings,
+    ILogger<UpdateCoordinator> logger) : IDisposable
+{
+    private CancellationTokenSource? cts;
+
+    public void Dispose() => cts?.Dispose();
+
+    public bool IsRunning { get; private set; }
+
+    public void Cancel() => cts?.Cancel();
+
+    public async Task UpdateAppsAsync(IReadOnlyList<UpdateRowViewModel> rows, bool interactive = false)
+    {
+        var targets = rows.Where(r => r.Software is not null).ToList();
+        if (targets.Count == 0 || IsRunning)
+        {
+            return;
+        }
+
+        await RunAsync(async ct =>
+        {
+            var progress = new Progress<UpdateProgress>(OnProgress);
+            var results = await Task.Run(() => orchestrator.UpdateAsync(targets.Select(t => t.Software!), progress, ct, interactive), ct).ConfigureAwait(true);
+            Apply(results);
+        }).ConfigureAwait(true);
+    }
+
+    public async Task InstallDriversAsync(IReadOnlyList<UpdateRowViewModel> rows, bool createRestorePoint)
+    {
+        var targets = rows.Where(r => r.Driver is { UpdateId: not null }).ToList();
+        if (targets.Count == 0 || IsRunning)
+        {
+            return;
+        }
+
+        await RunAsync(async ct =>
+        {
+            var progress = new Progress<UpdateProgress>(OnProgress);
+            var result = await Task.Run(() => drivers.InstallAsync(targets.Select(t => t.Driver!).ToList(), state.CurrentProfile, createRestorePoint, progress, ct), ct).ConfigureAwait(true);
+            Apply(result.Items);
+            state.RebootRequired |= result.RebootRequired;
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>Fills a manual-update diagnosis for rows without a package manager (Registry, portable, Store-only).</summary>
+    public void ExplainManual(UpdateRowViewModel row)
+    {
+        if (row.Software is { } item)
+        {
+            row.Diagnosis = diagnostics.Diagnose(SoftwareUpdateOrchestrator.ToContext(item,
+                ProviderOperationResult.Fail(null, SoftwareUpdateOrchestrator.NoSilentPackageMarker, FailureStage.Check)));
+        }
+        else if (row.Driver is { } d)
+        {
+            row.Diagnosis = diagnostics.Diagnose(new FailureContext
+            {
+                Kind = FailureItemKind.Driver,
+                ItemName = d.DeviceName,
+                DeviceClass = d.DeviceClass,
+                Source = "Windows Update",
+                Stage = FailureStage.Check,
+                Output = d.ProblemCode is { } code ? $"Device reports problem code {code}" : null,
+            });
+        }
+    }
+
+    /// <summary>Plain-text, redacted diagnostics for the "Copy diagnostics" button.</summary>
+    public static string BuildDiagnosticsText(UpdateRowViewModel row)
+    {
+        var d = row.Diagnosis;
+        var lines = new List<string>
+        {
+            $"Item: {row.Name} ({row.Badge})",
+            $"Version: {row.VersionText}",
+            $"Status: {row.StatusText}",
+        };
+        if (d is not null)
+        {
+            lines.Add($"Category: {d.Category} (stage {d.Stage}, transient={d.IsTransient})");
+            if (d.CodeDisplay is not null)
+            {
+                lines.Add($"Code: {d.CodeDisplay}");
+            }
+
+            lines.Add($"Reason: {d.Title}");
+            lines.Add(d.Explanation);
+            lines.AddRange(d.Steps.Select((s, i) => $"{i + 1}. {s}"));
+        }
+
+        return LogRedactor.ForCurrentUser().Redact(string.Join(Environment.NewLine, lines));
+    }
+
+    private async Task RunAsync(Func<CancellationToken, Task> work)
+    {
+        IsRunning = true;
+        state.IsBusy = true;
+        state.BusyText = settings.Current.DryRun ? "Dry-run: simulating updates…" : "Updating…";
+        cts?.Dispose();
+        cts = new CancellationTokenSource();
+        try
+        {
+            await work(cts.Token).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogInformation("Update run cancelled");
+        }
+        finally
+        {
+            IsRunning = false;
+            state.IsBusy = false;
+            state.BusyText = string.Empty;
+        }
+    }
+
+    private void OnProgress(UpdateProgress p)
+    {
+        var row = state.FindRow(p.ItemKey);
+        if (row is null)
+        {
+            return;
+        }
+
+        row.State = p.Stage switch
+        {
+            UpdateStage.Completed => RowState.Done,
+            UpdateStage.Failed => RowState.Failed,
+            UpdateStage.Cancelled => RowState.Skipped,
+            UpdateStage.Queued => RowState.Ready,
+            _ => RowState.Working,
+        };
+        row.Percent = p.Percent;
+        row.StatusText = p.Message ?? p.Stage.ToString();
+    }
+
+    private void Apply(IEnumerable<UpdateResult> results)
+    {
+        foreach (var r in results)
+        {
+            var row = state.FindRow(r.ItemKey);
+            if (row is null)
+            {
+                continue;
+            }
+
+            row.Diagnosis = r.Diagnosis;
+            (row.State, row.StatusText) = r.Outcome switch
+            {
+                UpdateOutcome.Succeeded => (RowState.Done, "Updated"),
+                UpdateOutcome.SucceededRebootRequired => (RowState.Done, "Updated · restart required"),
+                UpdateOutcome.DryRun => (RowState.Done, "Dry-run OK"),
+                UpdateOutcome.Cancelled => (RowState.Skipped, "Cancelled"),
+                UpdateOutcome.Skipped when r.Diagnosis is not null => (RowState.Manual, r.Diagnosis.Title),
+                UpdateOutcome.Skipped => (RowState.Skipped, r.Message ?? "Skipped"),
+                _ => (RowState.Failed, r.Diagnosis?.Title ?? "Failed"),
+            };
+            if (r.Outcome == UpdateOutcome.SucceededRebootRequired)
+            {
+                state.RebootRequired = true;
+            }
+        }
+    }
+}

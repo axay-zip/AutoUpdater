@@ -1,0 +1,24 @@
+{
+  "_comment": "SAMPLE ONLY - placeholder data, not real firmware versions. Point Settings → BIOS reference catalog (or AUTOUPDATER_BIOS_CATALOG) at a file in this format that you maintain from your vendors' official support pages. 'manufacturer' is matched as a substring of the board/system manufacturer; 'model' must equal the board product or system model reported on the System Info page.",
+  "entries": [
+    {
+      "manufacturer": "Example Boards",
+      "model": "X1-PRO",
+      "latestVersion": "1.20",
+      "releaseDate": "2026-01-15",
+      "highlights": [
+        { "category": "Security", "description": "Placeholder: CPU microcode security update." },
+        { "category": "Compatibility", "description": "Placeholder: support for newer processors." }
+      ]
+    },
+    {
+      "manufacturer": "Example Laptops",
+      "model": "Notebook 14 G2",
+      "latestVersion": "F.42",
+      "releaseDate": "2025-11-02",
+      "highlights": [
+        { "category": "Stability", "description": "Placeholder: sleep/resume fixes." }
+      ]
+    }
+  ]
+}
