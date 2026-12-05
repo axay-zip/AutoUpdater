@@ -8,6 +8,30 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="using:AutoUpdater.UI.Helpers">
 
+    <!--
+        Neutral surfaces and text follow the app theme (Settings > Appearance: System / Light / Dark).
+        Always reference these with {ThemeResource ...} so they update when the theme changes.
+        Metro tile colours above stay the same in both themes (white text on saturated colour).
+    -->
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="CardStrokeBrush" Color="#3A3A42" />
+            <SolidColorBrush x:Key="SubtleTextBrush" Color="#A9A9B3" />
+            <SolidColorBrush x:Key="DimTextBrush" Color="#7C7C86" />
+            <SolidColorBrush x:Key="PanelBrush" Color="#2A2A2F" />
+            <SolidColorBrush x:Key="InsetBrush" Color="#1C1C1F" />
+            <SolidColorBrush x:Key="StepBackgroundBrush" Color="#323238" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="CardStrokeBrush" Color="#DADAE0" />
+            <SolidColorBrush x:Key="SubtleTextBrush" Color="#55555F" />
+            <SolidColorBrush x:Key="DimTextBrush" Color="#6E6E78" />
+            <SolidColorBrush x:Key="PanelBrush" Color="#FBFBFC" />
+            <SolidColorBrush x:Key="InsetBrush" Color="#EFEFF2" />
+            <SolidColorBrush x:Key="StepBackgroundBrush" Color="#ECECF0" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
     <!-- Metro tile palette -->
     <Color x:Key="MetroBlue">#0A64C8</Color>
     <Color x:Key="MetroOrange">#D9620F</Color>
@@ -16,11 +40,7 @@
     <Color x:Key="MetroTeal">#007A7A</Color>
     <Color x:Key="MetroRed">#C42B1C</Color>
     <SolidColorBrush x:Key="MetroRedBrush" Color="{StaticResource MetroRed}" />
-    <SolidColorBrush x:Key="CardStrokeBrush" Color="#3A3A42" />
-    <SolidColorBrush x:Key="SubtleTextBrush" Color="#A9A9B3" />
-    <SolidColorBrush x:Key="DimTextBrush" Color="#7C7C86" />
-    <SolidColorBrush x:Key="PanelBrush" Color="#2A2A2F" />
-    <SolidColorBrush x:Key="InsetBrush" Color="#1C1C1F" />
+
 
     <FontFamily x:Key="DisplayFont">Segoe UI Variable Display</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
@@ -36,14 +56,14 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="CharacterSpacing" Value="80" />
-        <Setter Property="Foreground" Value="{StaticResource DimTextBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource DimTextBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
     <!-- Rounded panel / card -->
     <Style x:Key="PanelStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource PanelBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource CardStrokeBrush}" />
+        <Setter Property="Background" Value="{ThemeResource PanelBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
     </Style>
@@ -110,8 +130,8 @@
 
     <!-- Chip in the custom title bar -->
     <Style x:Key="ChipBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource PanelBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource CardStrokeBrush}" />
+        <Setter Property="Background" Value="{ThemeResource PanelBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="10,3" />
@@ -123,8 +143,8 @@
         <Setter Property="Width" Value="24" />
         <Setter Property="Height" Value="24" />
         <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="Background" Value="#323238" />
-        <Setter Property="BorderBrush" Value="{StaticResource CardStrokeBrush}" />
+        <Setter Property="Background" Value="{ThemeResource StepBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="VerticalAlignment" Value="Top" />
     </Style>

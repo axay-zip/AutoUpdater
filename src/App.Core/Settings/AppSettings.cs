@@ -39,6 +39,9 @@ public sealed class AppSettings
     /// <summary>Optional path to a BIOS reference catalog JSON (see docs/samples/bios-reference.sample.json).</summary>
     public string? BiosCatalogPath { get; set; }
 
+    /// <summary>App colour theme: "System" (follow Windows), "Light" or "Dark".</summary>
+    public string Theme { get; set; } = "System";
+
     /// <summary>Microsoft.Extensions.Logging level name: Trace, Debug, Information, Warning, Error.</summary>
     public string LogLevel { get; set; } = "Information";
 

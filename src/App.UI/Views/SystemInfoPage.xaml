@@ -12,9 +12,32 @@
             <TextBlock Text="System Info" Style="{StaticResource PageTitleStyle}" />
             <InfoBar IsOpen="True" IsClosable="True" Severity="Informational" Title="Some details are unavailable"
                      Message="{x:Bind ViewModel.WarningsText, Mode=OneWay}" Visibility="{x:Bind helpers:Ui.VisibleIfText(ViewModel.WarningsText), Mode=OneWay}" />
+
+            <!-- Windows Update status: a Metro tile that opens Settings > Windows Update -->
+            <Button Style="{StaticResource MetroTileButtonStyle}" Background="{x:Bind helpers:Ui.Brush(ViewModel.WindowsUpdateColor), Mode=OneWay}"
+                    Command="{x:Bind ViewModel.OpenWindowsUpdateCommand}" MinHeight="120" HorizontalAlignment="Stretch"
+                    AutomationProperties.Name="Open Windows Update settings">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="WINDOWS UPDATE" FontSize="13" FontWeight="SemiBold" CharacterSpacing="120" />
+                        <TextBlock Text="{x:Bind ViewModel.WindowsUpdateTitle, Mode=OneWay}" FontFamily="{StaticResource DisplayFont}" FontSize="30" FontWeight="Light" />
+                        <TextBlock Text="{x:Bind ViewModel.WindowsUpdateDetail, Mode=OneWay}" FontSize="12.5" Opacity="0.92" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Open settings" FontSize="13" VerticalAlignment="Center" />
+                        <FontIcon Glyph="&#xE8A7;" FontSize="16" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+
+            <!-- Cards size to their content (FlowGridLayout), so no card is cut off. -->
             <ItemsRepeater ItemsSource="{x:Bind ViewModel.Cards}" XYFocusKeyboardNavigation="Enabled">
                 <ItemsRepeater.Layout>
-                    <UniformGridLayout MinItemWidth="320" MinItemHeight="170" MinColumnSpacing="12" MinRowSpacing="12" ItemsStretch="Fill" />
+                    <helpers:FlowGridLayout MinItemWidth="340" ColumnSpacing="12" RowSpacing="12" />
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate x:DataType="vm:InfoCardViewModel">
@@ -29,10 +52,10 @@
                                         <DataTemplate x:DataType="vm:InfoLine">
                                             <Grid ColumnSpacing="10" Margin="0,0,0,4">
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="140" />
+                                                    <ColumnDefinition Width="150" />
                                                     <ColumnDefinition Width="*" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{x:Bind Label}" FontSize="12.5" Foreground="{StaticResource DimTextBrush}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{x:Bind Label}" FontSize="12.5" Foreground="{ThemeResource DimTextBrush}" TextWrapping="Wrap" />
                                                 <TextBlock Grid.Column="1" Text="{x:Bind Value}" FontSize="12.5" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                                             </Grid>
                                         </DataTemplate>

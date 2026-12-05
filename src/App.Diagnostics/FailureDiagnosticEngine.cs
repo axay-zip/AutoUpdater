@@ -15,6 +15,7 @@ public sealed partial class FailureDiagnosticEngine : IFailureDiagnosticEngine
 {
     private static readonly (Regex Pattern, FailureCategory Category)[] TextRules =
     [
+        (Rx(@"device not present|no matching device|device is not connected"), FailureCategory.DeviceNotPresent),
         (Rx(@"hash (does not match|mismatch)|installer hash"), FailureCategory.HashMismatch),
         (Rx(@"currently running|in use by another process|being used by another process|close the application|packages? in use"), FailureCategory.AppRunningFileLocked),
         (Rx(@"another installation is (already )?in progress|install(ation)? in progress"), FailureCategory.AnotherInstallInProgress),

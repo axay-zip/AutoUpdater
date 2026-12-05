@@ -72,6 +72,12 @@ public interface IRebootStatusService
     bool IsRebootPending();
 }
 
+/// <summary>Reads Windows Update state: pending (not installed) updates, restart requirement, last check/install times.</summary>
+public interface IWindowsUpdateStatusService
+{
+    Task<WindowsUpdateStatus> GetStatusAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>Launches external executables without a shell. Arguments are passed as a list (no string concatenation).</summary>
 public interface IProcessRunner
 {

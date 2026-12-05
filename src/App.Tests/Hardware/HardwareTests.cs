@@ -148,16 +148,76 @@ public class DriverCombineTests
             new("00000000-0000-0000-0000-000000000001", "Example - Display - 31.0.1", "pci\\ven_0000&dev_0001", "Example GPU", "Display", "Example", new DateTime(2026, 1, 1), true),
             new("00000000-0000-0000-0000-000000000002", "Example - Net - 2.0", "PCI\\VEN_9999", "Example NIC", "Net", "Example", null, true),
         };
-        var problems = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["B1"] = 28 };
+        var present = Present(
+            new("A1", ["HDAUDIO\\FUNC_01&VEN_0000"], 0),
+            new("G1", ["PCI\\VEN_0000&DEV_0001"], 0),
+            new("B1", [], 28));
 
-        var result = WindowsDriverProvider.Combine(installed, problems, updates, DeviceProfile.Desktop);
+        var result = WindowsDriverProvider.Combine(installed, present, updates, DeviceProfile.Desktop);
 
         Assert.Equal(DriverStatus.Problem, result[0].Status);
         Assert.Equal(28, result[0].ProblemCode);
         var gpu = result.Single(d => d.DeviceName == "Example GPU");
         Assert.Equal(DriverStatus.UpdateAvailable, gpu.Status);
+        Assert.True(gpu.IsActionable);
         Assert.Equal("31.0.1", gpu.AvailableVersion);
-        Assert.Contains(result, d => d.DeviceName == "Example NIC" && d.Status == DriverStatus.UpdateAvailable);
+        Assert.Equal(WindowsDriverProvider.SourceInstalledWithOffer, gpu.DataSource);
         Assert.Equal(DriverStatus.UpToDate, result.Single(d => d.DeviceName == "Example Audio").Status);
+
+        // The NIC offer matches no connected device and no installed driver: a stale offer.
+        var nic = result.Single(d => d.DeviceName == "Example NIC");
+        Assert.Equal(DriverStatus.NotDetected, nic.Status);
+        Assert.Equal(DevicePresence.NotDetected, nic.Presence);
+        Assert.False(nic.IsActionable);
     }
+
+    [Fact]
+    public void Offer_matching_a_secondary_hardware_id_of_a_connected_device_is_actionable()
+    {
+        var installed = new List<DriverItem> { new() { DeviceName = "Example GPU", DeviceClass = "Display", HardwareId = "PCI\\VEN_0000&DEV_0001&SUBSYS_1234", DeviceInstanceId = "G1" } };
+        var present = Present(new WindowsDriverProvider.PnpDevice("G1", ["PCI\\VEN_0000&DEV_0001&SUBSYS_1234", "PCI\\VEN_0000&DEV_0001"], 0));
+        var updates = new List<WuDriverUpdate> { new("00000000-0000-0000-0000-000000000003", "Example - Display - 2.0", "pci\\ven_0000&dev_0001", "Example GPU", "Display", "Example", null, true) };
+
+        var gpu = Assert.Single(WindowsDriverProvider.Combine(installed, present, updates, DeviceProfile.Desktop));
+
+        Assert.True(gpu.IsActionable);
+    }
+
+    [Fact]
+    public void Installed_driver_for_disconnected_device_is_not_actionable()
+    {
+        var installed = new List<DriverItem> { new() { DeviceName = "Old Example Adapter", DeviceClass = "Net", HardwareId = "USB\\VID_0000&PID_0002", DeviceInstanceId = "OLD1" } };
+        var updates = new List<WuDriverUpdate> { new("00000000-0000-0000-0000-000000000004", "Example - Net - 3.0", "USB\\VID_0000&PID_0002", "Old Example Adapter", "Net", "Example", null, true) };
+
+        var item = Assert.Single(WindowsDriverProvider.Combine(installed, Present(), updates, DeviceProfile.Desktop));
+
+        Assert.Equal(DevicePresence.NotConnected, item.Presence);
+        Assert.Equal(WindowsDriverProvider.SourceNotConnected, item.DataSource);
+        Assert.False(item.IsActionable);
+    }
+
+    [Fact]
+    public void Scan_counts_only_actionable_updates()
+    {
+        var drivers = new List<DriverItem>
+        {
+            new() { DeviceName = "A", Status = DriverStatus.UpdateAvailable, UpdateId = "u1", Presence = DevicePresence.Present },
+            new() { DeviceName = "B", Status = DriverStatus.NotDetected, UpdateId = "u2", Presence = DevicePresence.NotDetected },
+            new() { DeviceName = "C", Status = DriverStatus.UpdateAvailable, UpdateId = "u3", Presence = DevicePresence.NotConnected },
+        };
+        var scan = new DriverScanResult(drivers, DateTimeOffset.Now, null);
+
+        Assert.Equal(1, scan.UpdatesAvailable);
+        Assert.Equal(1, scan.NotDetectedOffers);
+    }
+
+    [Theory]
+    [InlineData("Example - System - 10.1.19.1", "10.1.19.1")]
+    [InlineData("Example Display Driver Update (32.0.16.1088)", "32.0.16.1088")]
+    [InlineData("Example driver without version", null)]
+    public void Version_is_read_from_windows_update_titles(string title, string? expected) =>
+        Assert.Equal(expected, WindowsDriverProvider.VersionFromTitle(title));
+
+    private static Dictionary<string, WindowsDriverProvider.PnpDevice> Present(params WindowsDriverProvider.PnpDevice[] devices) =>
+        devices.ToDictionary(d => d.InstanceId, StringComparer.OrdinalIgnoreCase);
 }

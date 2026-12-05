@@ -18,6 +18,8 @@ public sealed class ScanCoordinator(
     IDriverProvider drivers,
     IBiosAdvisor bios,
     IPowerStatusService power,
+    IWindowsUpdateStatusService windowsUpdate,
+    IFailureDiagnosticEngine diagnostics,
     ILogger<ScanCoordinator> logger) : IDisposable
 {
     private CancellationTokenSource? cts;
@@ -55,12 +57,15 @@ public sealed class ScanCoordinator(
             var invTask = Task.Run(() => inventory.CollectAsync(ct), ct);
             var swTask = Task.Run(() => software.ScanAsync(ct), ct);
             var drvTask = Task.Run(() => drivers.ScanAsync(profile.Profile, ct), ct);
+            var wuTask = Task.Run(() => windowsUpdate.GetStatusAsync(ct), ct);
 
             state.Inventory = await Safe(invTask, "hardware inventory").ConfigureAwait(true) ?? state.Inventory;
             state.BusyText = "Waiting for package sources…";
             state.Software = await Safe(swTask, "software scan").ConfigureAwait(true) ?? state.Software;
             state.BusyText = "Waiting for Windows Update driver search…";
             state.Drivers = await Safe(drvTask, "driver scan").ConfigureAwait(true) ?? state.Drivers;
+            state.BusyText = "Checking Windows Update status…";
+            state.WindowsUpdate = await Safe(wuTask, "Windows Update status").ConfigureAwait(true) ?? state.WindowsUpdate;
 
             if (state.Inventory is not null)
             {
@@ -88,13 +93,29 @@ public sealed class ScanCoordinator(
         state.AppRows.Clear();
         foreach (var item in state.Software?.Items ?? [])
         {
-            state.AppRows.Add(new UpdateRowViewModel(item));
+            state.AppRows.Add(new UpdateRowViewModel(item, state.Software));
         }
 
         state.DriverRows.Clear();
         foreach (var d in state.Drivers?.Drivers ?? [])
         {
-            state.DriverRows.Add(new UpdateRowViewModel(d));
+            var row = new UpdateRowViewModel(d, state.Drivers);
+
+            // Explain entries for absent hardware immediately, so users can tell stale data from real devices.
+            if (d.UpdateId is not null && d.Presence != DevicePresence.Present)
+            {
+                row.Diagnosis = diagnostics.Diagnose(new FailureContext
+                {
+                    Kind = FailureItemKind.Driver,
+                    ItemName = d.DeviceName,
+                    DeviceClass = d.DeviceClass,
+                    Source = "Windows Update",
+                    Stage = FailureStage.Check,
+                    Output = d.Presence == DevicePresence.NotConnected ? "device is not connected" : "no matching device",
+                });
+            }
+
+            state.DriverRows.Add(row);
         }
 
         var (score, notes) = HealthScore.Calculate(state.Inventory, state.Software?.UpdatesAvailable ?? 0, state.Drivers?.UpdatesAvailable ?? 0, state.Drivers?.Problems ?? 0);

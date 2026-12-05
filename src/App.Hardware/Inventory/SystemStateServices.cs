@@ -28,7 +28,12 @@ public sealed class PowerStatusService : IPowerStatusService
     }
 }
 
-/// <summary>Detects a pending restart from the well-known Windows Update / CBS / file-rename markers.</summary>
+/// <summary>
+/// Detects the same "restart required" state Windows Settings shows: the Windows Update Agent flag
+/// (ISystemInformation.RebootRequired) plus the Windows Update / servicing-stack registry markers.
+/// PendingFileRenameOperations is deliberately ignored: many apps queue file renames and Windows does not
+/// ask for a restart because of them, so using it produced a permanent "Restart required" banner.
+/// </summary>
 public sealed class RebootStatusService : IRebootStatusService
 {
     public bool IsRebootPending()
@@ -37,10 +42,28 @@ public sealed class RebootStatusService : IRebootStatusService
         {
             using var wu = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired");
             using var cbs = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending");
-            using var sm = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager");
-            return wu is not null || cbs is not null || sm?.GetValue("PendingFileRenameOperations") is string[] { Length: > 0 };
+            return wu is not null || cbs is not null || WindowsUpdateRebootRequired();
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    private static bool WindowsUpdateRebootRequired()
+    {
+        try
+        {
+            var type = Type.GetTypeFromProgID("Microsoft.Update.SystemInfo");
+            if (type is null)
+            {
+                return false;
+            }
+
+            dynamic info = Activator.CreateInstance(type)!;
+            return (bool)info.RebootRequired;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
         {
             return false;
         }

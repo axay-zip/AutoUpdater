@@ -19,6 +19,8 @@ when reporting an issue.
 | Driver install blocked: "Connect AC power" | Laptop/handheld on battery or below minimum charge | Plug in AC; adjust the minimum in Settings |
 | Driver update needs license terms | Update requires accepting a EULA | Install it from Settings → Windows Update → Optional updates |
 | Restore point not created | System Restore off, or one was created < 24 h ago | Enable System Protection for C:, or continue without |
+| Drivers page lists hardware you no longer have (e.g. an old graphics card) | Windows Update is offering a driver for a hardware ID that no connected device or installed driver matches, or a driver is still installed for a disconnected device | The row says "Device not found on this PC" / "Device not connected" and is never selected. Check **Details & data source** in the drawer; remove old devices via Device Manager → View → Show hidden devices |
+| "Restart required" | Windows Update or the servicing stack flagged a pending restart (same signal as Settings › Windows Update) | Restart Windows |
 | Wrong device profile | Unusual SMBIOS data | Use the profile chip (title bar) or Settings → Diagnostic override; please report the model |
 | Battery health "Unavailable" | Firmware/driver does not expose design capacity to standard users | Expected on some devices |
 | BIOS status "Verify on the vendor portal" | No reference data for this model | Use the support portal link; optionally maintain a catalog (see `docs/samples`) |

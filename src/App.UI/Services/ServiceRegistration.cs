@@ -72,6 +72,7 @@ public static class ServiceRegistration
         services.AddSingleton<IHardwareInventoryService, HardwareInventoryService>();
         services.AddSingleton<IPowerStatusService, PowerStatusService>();
         services.AddSingleton<IRebootStatusService, RebootStatusService>();
+        services.AddSingleton<IWindowsUpdateStatusService, WindowsUpdateStatusService>();
         services.AddSingleton<IRestorePointService, RestorePointService>();
         services.AddSingleton<IDriverProvider, WindowsDriverProvider>();
         services.AddSingleton<IBiosAdvisor, BiosAdvisor>();

@@ -13,6 +13,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -23,7 +24,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="Drivers" Style="{StaticResource PageTitleStyle}" />
-            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.PriorityHint, Mode=OneWay}" VerticalAlignment="Bottom" Margin="0,0,0,6" Foreground="{StaticResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.PriorityHint, Mode=OneWay}" VerticalAlignment="Bottom" Margin="0,0,0,6" Foreground="{ThemeResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
                 <CheckBox Content="Create restore point first" IsChecked="{x:Bind ViewModel.CreateRestorePoint, Mode=TwoWay}" />
                 <ToggleSwitch OnContent="All devices" OffContent="Updates &amp; problems" IsOn="{x:Bind ViewModel.ShowAll, Mode=TwoWay}" />
@@ -43,26 +44,41 @@
                  Title="Windows Update" Message="{x:Bind ViewModel.WindowsUpdateMessage, Mode=OneWay}"
                  Visibility="{x:Bind helpers:Ui.VisibleIfText(ViewModel.WindowsUpdateMessage), Mode=OneWay}" />
 
-        <InfoBar Grid.Row="2" IsOpen="{x:Bind ViewModel.State.RebootRequired, Mode=OneWay}" IsClosable="False" Severity="Warning"
+        <!-- Where the list comes from and how fresh it is (helps spot stale Windows Update offers). -->
+        <InfoBar Grid.Row="2" IsOpen="True" IsClosable="False" Severity="Informational" Title="Where this list comes from"
+                 Message="{x:Bind ViewModel.DataSourceText, Mode=OneWay}" />
+
+        <InfoBar Grid.Row="3" IsOpen="{x:Bind ViewModel.State.RebootRequired, Mode=OneWay}" IsClosable="False" Severity="Warning"
                  Title="Restart required" Message="Driver changes take effect after a restart. Save your work first.">
             <InfoBar.ActionButton>
                 <Button Content="Restart now…" Click="OnRestartClick" />
             </InfoBar.ActionButton>
         </InfoBar>
 
-        <Grid Grid.Row="3" ColumnSpacing="14">
+        <Grid Grid.Row="4" ColumnSpacing="14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.35*" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Border Style="{StaticResource PanelStyle}">
-                <ListView ItemsSource="{x:Bind ViewModel.Rows}" SelectedItem="{x:Bind ViewModel.SelectedRow, Mode=TwoWay}" Padding="4">
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="10" Padding="16,8" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="0,0,0,1">
+                        <CheckBox Content="Select all" IsChecked="{x:Bind ViewModel.Selection.IsAllSelected, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Selection.HasSelectable, Mode=OneWay}"
+                                  ToolTipService.ToolTip="Select or deselect every item that can be updated" MinWidth="0" />
+                        <TextBlock Text="{x:Bind ViewModel.Selection.SummaryText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+                <ListView Grid.Row="1" ItemsSource="{x:Bind ViewModel.Rows}" SelectedItem="{x:Bind ViewModel.SelectedRow, Mode=TwoWay}" Padding="4">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:UpdateRowViewModel">
                             <controls:UpdateRowView Row="{x:Bind}" />
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
+                </Grid>
             </Border>
             <controls:RemediationPanel Grid.Column="1" Row="{x:Bind ViewModel.SelectedRow, Mode=OneWay}" />
         </Grid>

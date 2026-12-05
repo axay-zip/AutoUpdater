@@ -22,7 +22,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="Apps" Style="{StaticResource PageTitleStyle}" />
-            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.CountText, Mode=OneWay}" VerticalAlignment="Bottom" Margin="0,0,0,6" Foreground="{StaticResource SubtleTextBrush}" />
+            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.CountText, Mode=OneWay}" VerticalAlignment="Bottom" Margin="0,0,0,6" Foreground="{ThemeResource SubtleTextBrush}" />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
                 <Button Content="Exclude" Command="{x:Bind ViewModel.ExcludeSelectedCommand}" ToolTipService.ToolTip="Hide the selected app from updates" />
                 <Button Content="Pin version" Command="{x:Bind ViewModel.PinSelectedCommand}" ToolTipService.ToolTip="Keep the current version of the selected app" />
@@ -39,6 +39,11 @@
             <TextBox Width="280" PlaceholderText="Filter by name or publisher" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <ComboBox Width="170" ItemsSource="{x:Bind ViewModel.SourceFilters}" SelectedItem="{x:Bind ViewModel.SelectedSource, Mode=TwoWay}" />
             <ToggleSwitch OnContent="Updates &amp; failures only" OffContent="All installed apps" IsOn="{x:Bind ViewModel.UpdatesOnly, Mode=TwoWay}" />
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <CheckBox Content="Select all" IsChecked="{x:Bind ViewModel.Selection.IsAllSelected, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Selection.HasSelectable, Mode=OneWay}"
+                                  ToolTipService.ToolTip="Select or deselect every item that can be updated" MinWidth="0" />
+                        <TextBlock Text="{x:Bind ViewModel.Selection.SummaryText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" VerticalAlignment="Center" />
+            </StackPanel>
         </StackPanel>
 
         <Grid x:Name="SplitGrid" Grid.Row="2" ColumnSpacing="14" RowSpacing="14">

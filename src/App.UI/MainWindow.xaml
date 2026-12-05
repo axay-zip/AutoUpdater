@@ -23,14 +23,14 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Image Width="18" Height="18" Source="ms-appx:///Assets/AppIcon.png" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Text="AutoUpdater" FontSize="12" VerticalAlignment="Center" Foreground="{StaticResource SubtleTextBrush}" />
+            <TextBlock Grid.Column="1" Text="AutoUpdater" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource SubtleTextBrush}" />
 
             <DropDownButton x:Name="ProfileChip" Grid.Column="2" Padding="10,2" CornerRadius="12" FontSize="12"
                             AutomationProperties.Name="Device profile"
                             ToolTipService.ToolTip="{x:Bind ViewModel.ProfileReasons, Mode=OneWay}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon Glyph="{x:Bind ViewModel.ProfileGlyph, Mode=OneWay}" FontSize="12" />
-                    <TextBlock Text="Profile:" Foreground="{StaticResource SubtleTextBrush}" />
+                    <TextBlock Text="Profile:" Foreground="{ThemeResource SubtleTextBrush}" />
                     <TextBlock Text="{x:Bind ViewModel.ProfileText, Mode=OneWay}" FontWeight="SemiBold" />
                 </StackPanel>
                 <DropDownButton.Flyout>
@@ -48,7 +48,7 @@
             <Border Grid.Column="3" Style="{StaticResource ChipBorderStyle}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon Glyph="&#xEA18;" FontSize="12" Foreground="#FCE100" />
-                    <TextBlock Text="{x:Bind ViewModel.ElevationText}" FontSize="12" Foreground="{StaticResource SubtleTextBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.ElevationText}" FontSize="12" Foreground="{ThemeResource SubtleTextBrush}" />
                 </StackPanel>
             </Border>
 

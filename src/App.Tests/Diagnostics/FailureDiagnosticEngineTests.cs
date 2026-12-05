@@ -97,6 +97,16 @@ public class FailureDiagnosticEngineTests
     }
 
     [Fact]
+    public void Offer_for_absent_hardware_is_explained()
+    {
+        var d = engine.Diagnose(new FailureContext { Kind = FailureItemKind.Driver, ItemName = "Example GPU", Source = "Windows Update", Stage = FailureStage.Check, Output = "no matching device" });
+
+        Assert.Equal(FailureCategory.DeviceNotPresent, d.Category);
+        Assert.Contains("not found", d.Title, StringComparison.Ordinal);
+        Assert.Contains(d.Steps, s => s.Contains("Show hidden devices", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Driver_fallback_gives_device_manager_steps()
     {
         var d = engine.Diagnose(new FailureContext { Kind = FailureItemKind.Driver, ItemName = "Example Display Adapter", DeviceClass = "Display", Source = "Windows Update", ExitCode = 12345 });

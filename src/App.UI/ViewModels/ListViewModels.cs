@@ -22,6 +22,7 @@ public sealed partial class AppsViewModel : ObservableObject
         this.updater = updater;
         this.scanner = scanner;
         this.settings = settings;
+        Selection = new SelectAllTracker(Rows);
         state.RowsRebuilt += (_, _) => ApplyFilter();
         ApplyFilter();
     }
@@ -29,6 +30,9 @@ public sealed partial class AppsViewModel : ObservableObject
     public AppState State => state;
 
     public ObservableCollection<UpdateRowViewModel> Rows { get; } = [];
+
+    /// <summary>"Select all" for the visible (filtered) rows.</summary>
+    public SelectAllTracker Selection { get; }
 
     public IReadOnlyList<string> SourceFilters { get; } = ["All sources", "winget", "msstore", "MSIX", "Registry", "choco", "scoop", "Portable"];
 
@@ -57,7 +61,7 @@ public sealed partial class AppsViewModel : ObservableObject
 
     [RelayCommand]
     private Task UpdateSelectedAsync() =>
-        updater.UpdateAppsAsync(Rows.Where(r => r.IsSelected && r.CanUpdate).ToList());
+        updater.UpdateAppsAsync(Selection.SelectedRows);
 
     [RelayCommand]
     private Task RetryInteractiveAsync() =>
@@ -125,6 +129,7 @@ public sealed partial class DriversViewModel : ObservableObject
         this.scanner = scanner;
         this.coordinator = coordinator;
         this.settings = settings;
+        Selection = new SelectAllTracker(Rows);
         state.RowsRebuilt += (_, _) => ApplyFilter();
         state.PropertyChanged += (_, e) =>
         {
@@ -140,8 +145,33 @@ public sealed partial class DriversViewModel : ObservableObject
 
     public ObservableCollection<UpdateRowViewModel> Rows { get; } = [];
 
+    /// <summary>"Select all" for the visible driver rows (only connected devices with an update are selectable).</summary>
+    public SelectAllTracker Selection { get; }
+
     [ObservableProperty]
     public partial bool ShowAll { get; set; }
+
+    /// <summary>Explains where the driver list comes from and how fresh it is, so stale entries can be recognised.</summary>
+    public string DataSourceText
+    {
+        get
+        {
+            if (state.Drivers is not { } scan)
+            {
+                return "Run a scan to read installed drivers and Windows Update offers.";
+            }
+
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var lastWindowsCheck = scan.WindowsUpdateLastSearch?.ToString("g", culture) ?? "unknown";
+            var text = $"Installed drivers and connected devices are read from Windows (WMI) and driver updates from a Windows Update search, both at {scan.CompletedAt.ToString("g", culture)}. Windows itself last checked for updates: {lastWindowsCheck}.";
+            if (scan.NotDetectedOffers > 0)
+            {
+                text += $" {scan.NotDetectedOffers} Windows Update offer(s) are for hardware that is not on this PC; they are listed but never selected.";
+            }
+
+            return text;
+        }
+    }
 
     [ObservableProperty]
     public partial UpdateRowViewModel? SelectedRow { get; set; }
@@ -181,7 +211,7 @@ public sealed partial class DriversViewModel : ObservableObject
     private async Task InstallSelectedAsync()
     {
         state.Power = App.GetService<Core.Abstractions.IPowerStatusService>().GetPowerState();
-        await updater.InstallDriversAsync(Rows.Where(r => r.IsSelected && r.CanUpdate).ToList(), CreateRestorePoint).ConfigureAwait(true);
+        await updater.InstallDriversAsync(Selection.SelectedRows, CreateRestorePoint).ConfigureAwait(true);
         RefreshGate();
     }
 
@@ -204,13 +234,14 @@ public sealed partial class DriversViewModel : ObservableObject
     private void ApplyFilter()
     {
         Rows.Clear();
-        foreach (var r in state.DriverRows.Where(r => ShowAll || r.HasUpdate || r.IsFailed))
+        foreach (var r in state.DriverRows.Where(r => ShowAll || r.NeedsAttention))
         {
             Rows.Add(r);
         }
 
         SelectedRow = Rows.FirstOrDefault(r => r.IsFailed) ?? Rows.FirstOrDefault();
         OnPropertyChanged(nameof(WindowsUpdateMessage));
+        OnPropertyChanged(nameof(DataSourceText));
         RefreshGate();
     }
 }

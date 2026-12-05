@@ -19,7 +19,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock Text="Activity &amp; Logs" Style="{StaticResource PageTitleStyle}" />
             <TextBlock Grid.Column="1" Text="Sensitive data (user paths, names, e-mail addresses, tokens) is redacted before logging." VerticalAlignment="Bottom" Margin="0,0,0,6"
-                       Foreground="{StaticResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
+                       Foreground="{ThemeResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
             <Button Grid.Column="2" Command="{x:Bind ViewModel.OpenLogFolderCommand}" VerticalAlignment="Bottom">
                 <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE838;" FontSize="14" /><TextBlock Text="Open log folder" /></StackPanel>
             </Button>
@@ -35,9 +35,9 @@
                                 <ColumnDefinition Width="200" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="{x:Bind Timestamp.ToString('HH:mm:ss', x:Null)}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource DimTextBrush}" />
+                            <TextBlock Text="{x:Bind Timestamp.ToString('HH:mm:ss', x:Null)}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" />
                             <TextBlock Grid.Column="1" Text="{x:Bind Level}" FontSize="12" />
-                            <TextBlock Grid.Column="2" Text="{x:Bind Category}" FontSize="12" Foreground="{StaticResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="2" Text="{x:Bind Category}" FontSize="12" Foreground="{ThemeResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
                             <TextBlock Grid.Column="3" Text="{x:Bind Message}" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                         </Grid>
                     </DataTemplate>

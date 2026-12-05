@@ -7,6 +7,19 @@ public enum DriverStatus
     UpdateAvailable,
     /// <summary>Device reports a Configuration Manager error code (yellow bang in Device Manager).</summary>
     Problem,
+    /// <summary>Windows Update offers a driver, but no device with that hardware id exists on this PC.</summary>
+    NotDetected,
+}
+
+/// <summary>Whether the device behind a driver entry is actually on this PC right now.</summary>
+public enum DevicePresence
+{
+    /// <summary>Device is connected (listed by Win32_PnPEntity).</summary>
+    Present,
+    /// <summary>A driver is still installed, but the device is not connected (removed or unplugged hardware).</summary>
+    NotConnected,
+    /// <summary>Only Windows Update knows about it: no installed driver or device record matches its hardware id.</summary>
+    NotDetected,
 }
 
 /// <summary>An installed device driver, optionally paired with an available update.</summary>
@@ -52,14 +65,52 @@ public sealed record DriverItem
 
     public bool IsSigned { get; init; } = true;
 
+    public DevicePresence Presence { get; init; } = DevicePresence.Present;
+
+    /// <summary>Plain-language description of where this entry comes from (shown so users can spot stale data).</summary>
+    public string DataSource { get; init; } = string.Empty;
+
+    /// <summary>True when installing this update makes sense: an offer for a device that is connected.</summary>
+    public bool IsActionable => Status == DriverStatus.UpdateAvailable && Presence == DevicePresence.Present && UpdateId is not null;
+
     public string Key => UpdateId ?? DeviceInstanceId ?? DeviceName;
 }
 
+/// <param name="Drivers">All entries, including not-connected devices and offers without a device.</param>
+/// <param name="CompletedAt">When AutoUpdater queried WMI and Windows Update.</param>
+/// <param name="WindowsUpdateMessage">Set when the Windows Update search failed.</param>
 public sealed record DriverScanResult(IReadOnlyList<DriverItem> Drivers, DateTimeOffset CompletedAt, string? WindowsUpdateMessage)
 {
-    public int UpdatesAvailable => Drivers.Count(d => d.Status == DriverStatus.UpdateAvailable);
+    /// <summary>Windows' own last successful update check (Automatic Updates), if known.</summary>
+    public DateTime? WindowsUpdateLastSearch { get; init; }
+
+    public int UpdatesAvailable => Drivers.Count(d => d.IsActionable);
 
     public int Problems => Drivers.Count(d => d.Status == DriverStatus.Problem);
+
+    public int NotDetectedOffers => Drivers.Count(d => d.Status == DriverStatus.NotDetected);
 }
 
 public sealed record DriverInstallResult(bool Success, bool RebootRequired, IReadOnlyList<UpdateResult> Items);
+
+/// <summary>State of Windows Update itself (shown on the System Info page).</summary>
+public sealed record WindowsUpdateStatus
+{
+    /// <summary>Titles of software/quality updates that are offered but not installed (hidden updates excluded).</summary>
+    public IReadOnlyList<string> PendingUpdates { get; init; } = [];
+
+    public int PendingCount => PendingUpdates.Count;
+
+    public bool RebootPending { get; init; }
+
+    /// <summary>Windows' own last successful check for updates.</summary>
+    public DateTime? LastSearchSuccess { get; init; }
+
+    /// <summary>Windows' own last successful installation.</summary>
+    public DateTime? LastInstallSuccess { get; init; }
+
+    public DateTimeOffset CheckedAt { get; init; }
+
+    /// <summary>Set when the status could not be read (service disabled, policy, offline).</summary>
+    public string? Error { get; init; }
+}

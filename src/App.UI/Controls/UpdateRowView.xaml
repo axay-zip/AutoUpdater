@@ -29,19 +29,24 @@
                 <Border CornerRadius="3" Padding="6,1" Background="{x:Bind helpers:Ui.Brush(Row.BadgeBackground), Mode=OneWay}">
                     <TextBlock Text="{x:Bind Row.Badge, Mode=OneWay}" Style="{StaticResource BadgeTextStyle}" Foreground="{x:Bind helpers:Ui.Brush(Row.BadgeForeground), Mode=OneWay}" />
                 </Border>
-                <TextBlock Text="{x:Bind Row.Subtitle, Mode=OneWay}" FontSize="12" Foreground="{StaticResource DimTextBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{x:Bind Row.Subtitle, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
         </StackPanel>
 
         <TextBlock Grid.Column="3" Text="{x:Bind Row.VersionText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" FontSize="12"
-                   Foreground="{StaticResource SubtleTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                   Foreground="{ThemeResource SubtleTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
 
         <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="4">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <FontIcon Glyph="{x:Bind Row.StatusGlyph, Mode=OneWay}" FontSize="12" Foreground="{x:Bind helpers:Ui.Brush(Row.StatusColor), Mode=OneWay}" />
-                <TextBlock Text="{x:Bind Row.StatusText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" MaxLines="2"
-                           Foreground="{x:Bind helpers:Ui.Brush(Row.StatusColor), Mode=OneWay}" />
-            </StackPanel>
+            <!-- Grid (not a horizontal StackPanel) so long statuses wrap inside the column instead of being clipped. -->
+            <Grid ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <FontIcon Glyph="{x:Bind Row.StatusGlyph, Mode=OneWay}" FontSize="12" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{x:Bind helpers:Ui.Brush(Row.StatusColor), Mode=OneWay}" />
+                <TextBlock Grid.Column="1" Text="{x:Bind Row.StatusText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                           Foreground="{x:Bind helpers:Ui.Brush(Row.StatusColor), Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Row.StatusText, Mode=OneWay}" />
+            </Grid>
             <ProgressBar Visibility="{x:Bind Row.ShowProgress, Mode=OneWay, FallbackValue=Collapsed}"
                          IsIndeterminate="{x:Bind Row.IsIndeterminate, Mode=OneWay, FallbackValue=True}"
                          Value="{x:Bind Row.PercentValue, Mode=OneWay, FallbackValue=0}" Maximum="100" />

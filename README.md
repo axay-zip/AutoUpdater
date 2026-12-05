@@ -23,12 +23,15 @@ It adapts its layout and safety checks to the device: **Laptop, Desktop, Virtual
   exit-code capture, automatic retry of transient network failures, exclusion and pin lists, and **dry-run**.
 * **Drivers**: inventory via WMI/PnP (`Win32_PnPSignedDriver`), problem devices (Device Manager error codes),
   driver updates from Windows Update Agent, profile-based priorities, optional System Restore point,
-  power checks, reboot-required detection and a confirmed restart prompt.
+  power checks, reboot-required detection and a confirmed restart prompt. Every driver row shows **where the
+  information comes from** (installed driver via WMI, Windows Update offer, scan times) and whether the device is
+  connected; Windows Update offers for hardware that is not on the PC are listed but never selected.
 * **Failure diagnostics**: a `FailureDiagnosticEngine` turns exit codes, HRESULTs and tool output into a plain-language
   reason (network/proxy/TLS, hash mismatch, app running, interactive installer, permission/UAC, Store/App Installer
   missing or policy-blocked, no silent package, …) plus numbered manual steps tailored to the app or driver —
   shown in an inline drawer, never just a raw code.
-* **System information**: OS edition/build/architecture, CPU, RAM size/speed, GPU/VRAM, drives and free space,
+* **System information**: Windows Update status tile (pending updates, restart required, last check — click to open
+  Settings › Windows Update), OS edition/build/architecture, CPU, RAM size/speed, GPU/VRAM, drives and free space,
   motherboard, BIOS/UEFI version and date, battery health, Secure Boot and virtualization status.
 * **BIOS advisor (informational only)**: compares firmware with optional reference data, explains what updates
   typically fix, links to the vendor's official support portal and lists safe preparation and flashing steps.
@@ -36,6 +39,8 @@ It adapts its layout and safety checks to the device: **Laptop, Desktop, Virtual
 * **Form-factor adaptive**: auto-detects Laptop / Desktop / VM (Hyper-V, VMware, VirtualBox, QEMU/KVM, Xen,
   Parallels) / Handheld, with a diagnostic override. Handheld mode uses large touch tiles, top navigation and
   gamepad controls; VM mode hides physical-hardware tiles and prioritizes guest tools.
+* **Select all / Update selected** on the Dashboard, Apps and Drivers lists, and a **Light / Dark / System theme**
+  setting (Settings › Appearance).
 * **Safe by design**: runs as a standard user and asks for UAC only for privileged tasks through an allow-listed
   elevated worker; no shell commands; redacted, rotating logs.
 * **Standalone installer**: self-contained .NET + Windows App SDK runtime; installs and runs offline.

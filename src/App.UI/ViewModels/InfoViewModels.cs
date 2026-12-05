@@ -26,11 +26,82 @@ public sealed partial class SystemInfoViewModel : ObservableObject
             {
                 Build();
             }
+
+            if (e.PropertyName is nameof(AppState.WindowsUpdate) or nameof(AppState.RebootRequired))
+            {
+                RaiseWindowsUpdate();
+            }
         };
         Build();
     }
 
     public ObservableCollection<InfoCardViewModel> Cards { get; } = [];
+
+    // ---- Windows Update status tile (click opens Settings > Windows Update) ----
+    private WindowsUpdateStatus? Wu => state.WindowsUpdate;
+
+    private bool WuRestart => Wu?.RebootPending == true;
+
+    public string WindowsUpdateTitle => Wu switch
+    {
+        null => state.IsBusy ? "Checking…" : "Not checked yet",
+        { Error: not null } => "Status unavailable",
+        { PendingCount: > 0 } w => $"{w.PendingCount} update{(w.PendingCount == 1 ? string.Empty : "s")} pending",
+        _ when WuRestart => "Restart required",
+        _ => "Up to date",
+    };
+
+    public string WindowsUpdateDetail
+    {
+        get
+        {
+            if (Wu is not { } w)
+            {
+                return "Run a scan to check Windows Update.";
+            }
+
+            if (w.Error is not null)
+            {
+                return w.Error;
+            }
+
+            var culture = System.Globalization.CultureInfo.CurrentCulture;
+            var parts = new List<string>();
+            if (w.PendingCount > 0)
+            {
+                parts.Add(string.Join(Environment.NewLine, w.PendingUpdates.Take(4).Select(t => "• " + t)) + (w.PendingCount > 4 ? $"{Environment.NewLine}• and {w.PendingCount - 4} more" : string.Empty));
+            }
+
+            if (WuRestart)
+            {
+                parts.Add("A restart is needed to finish installing updates.");
+            }
+
+            parts.Add($"Windows last checked: {w.LastSearchSuccess?.ToString("g", culture) ?? "unknown"} · last installed: {w.LastInstallSuccess?.ToString("g", culture) ?? "unknown"}");
+            parts.Add("Click to open Settings › Windows Update.");
+            return string.Join(Environment.NewLine, parts);
+        }
+    }
+
+    /// <summary>Tile colour: orange when something is pending, green when up to date, slate when unknown.</summary>
+    public string WindowsUpdateColor => Wu switch
+    {
+        null or { Error: not null } => "#3B4A5C",
+        { PendingCount: > 0 } => "#D9620F",
+        _ when WuRestart => "#D9620F",
+        _ => "#13883B",
+    };
+
+    [RelayCommand]
+    private async Task OpenWindowsUpdateAsync() =>
+        await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:windowsupdate"));
+
+    private void RaiseWindowsUpdate()
+    {
+        OnPropertyChanged(nameof(WindowsUpdateTitle));
+        OnPropertyChanged(nameof(WindowsUpdateDetail));
+        OnPropertyChanged(nameof(WindowsUpdateColor));
+    }
 
     public string WarningsText => state.Inventory is { Warnings.Count: > 0 } inv ? string.Join(Environment.NewLine, inv.Warnings) : string.Empty;
 
@@ -101,7 +172,7 @@ public sealed partial class SystemInfoViewModel : ObservableObject
         Cards.Add(new("Security & virtualization", "",
         [
             new("Secure Boot", inv.Security.SecureBootEnabled switch { true => "On", false => "Off", _ => "—" }),
-            new("Virtualization in firmware", inv.Security.VirtualizationFirmwareEnabled switch { true => "Enabled", false => "Disabled / in use by hypervisor", _ => "—" }),
+            new("Firmware virtualization", inv.Security.VirtualizationFirmwareEnabled switch { true => "Enabled", false => "Off, or in use by Hyper-V", _ => "—" }),
             new("Hypervisor present", inv.HypervisorPresent ? "Yes" : "No"),
             new("Device profile", state.Profile?.DisplayName ?? "—"),
             new("Restart pending", inv.PendingReboot ? "Yes" : "No"),
@@ -244,6 +315,26 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     public IReadOnlyList<string> LogLevels { get; } = ["Debug", "Information", "Warning", "Error"];
 
+    /// <summary>"System" follows the Windows light/dark setting.</summary>
+    public IReadOnlyList<string> ThemeOptions { get; } = ["System", "Light", "Dark"];
+
+    /// <summary>Saved to settings; MainWindow listens to settings changes and applies it immediately.</summary>
+    public string AppTheme
+    {
+        get => S.Theme;
+        set
+        {
+            // Changing the theme re-templates this ComboBox, which can push the same (or a transient null) value back.
+            // Ignore those so a theme change can never feed back into another save/apply cycle.
+            if (string.IsNullOrEmpty(value) || string.Equals(value, S.Theme, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Set(() => S.Theme = value);
+        }
+    }
+
     public ObservableCollection<string> Exclusions { get; } = [];
 
     public ObservableCollection<string> Pins { get; } = [];
@@ -277,6 +368,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         get => S.ProfileOverride?.ToString() ?? "Auto";
         set
         {
+            // Ignore re-pushed identical/empty values (e.g. when a theme change re-templates the ComboBox).
+            if (string.IsNullOrEmpty(value) || string.Equals(value, ProfileOverride, StringComparison.Ordinal))
+            {
+                return;
+            }
+
             S.ProfileOverride = Enum.TryParse<DeviceProfile>(value, out var p) ? p : null;
             store.Save();
             OnPropertyChanged();

@@ -57,6 +57,47 @@ internal static class WindowsUpdateAgent
         return list;
     }
 
+    /// <summary>Titles of offered, not-installed, non-hidden software (quality/feature/definition) updates.</summary>
+    public static IReadOnlyList<string> SearchPendingSoftwareTitles()
+    {
+        var session = CreateSession();
+        dynamic searcher = session.CreateUpdateSearcher();
+        dynamic result = searcher.Search("IsInstalled=0 and IsHidden=0 and Type='Software'");
+        dynamic updates = result.Updates;
+        var titles = new List<string>();
+        int count = updates.Count;
+        for (var i = 0; i < count; i++)
+        {
+            titles.Add((string)updates[i].Title);
+        }
+
+        return titles;
+    }
+
+    /// <summary>
+    /// Windows' own Automatic Updates history (ProgID "Microsoft.Update.AutoUpdate", IAutomaticUpdatesResults):
+    /// last successful search and installation. Null values when unavailable.
+    /// </summary>
+    public static (DateTime? LastSearch, DateTime? LastInstall) GetAutomaticUpdatesResults()
+    {
+        try
+        {
+            var type = Type.GetTypeFromProgID("Microsoft.Update.AutoUpdate");
+            if (type is null)
+            {
+                return (null, null);
+            }
+
+            dynamic au = Activator.CreateInstance(type)!;
+            dynamic results = au.Results;
+            return (TryGet<DateTime?>(() => (DateTime)results.LastSearchSuccessDate), TryGet<DateTime?>(() => (DateTime)results.LastInstallationSuccessDate));
+        }
+        catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            return (null, null);
+        }
+    }
+
     private static T? TryGet<T>(Func<T?> get)
     {
         try

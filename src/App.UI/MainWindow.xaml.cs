@@ -43,6 +43,19 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         SizeAndCenter(1440, 920);
 
+        // Theme: Settings > Appearance (System / Light / Dark), applied now and whenever settings change.
+        var settings = App.GetService<Core.Settings.ISettingsStore>();
+        ApplyTheme(settings.Current.Theme);
+        settings.Changed += (_, _) =>
+        {
+            // Settings.Changed fires for every setting; only react when the theme value actually changed.
+            if (!string.Equals(settings.Current.Theme, appliedTheme, StringComparison.Ordinal))
+            {
+                DispatcherQueue.TryEnqueue(() => ApplyTheme(settings.Current.Theme));
+            }
+        };
+        RootGrid.ActualThemeChanged += (_, _) => UpdateCaptionButtonColors();
+
         AppTitleBar.SizeChanged += (_, _) => UpdateTitleBarPassthrough();
         ProfileChip.SizeChanged += (_, _) => UpdateTitleBarPassthrough();
         ViewModel.PropertyChanged += OnShellPropertyChanged;
@@ -66,6 +79,39 @@ public sealed partial class MainWindow : Window
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+    /// <summary>Sets the theme on the window content; "System" (Default) follows the Windows app mode.</summary>
+    private string? appliedTheme;
+
+    private void ApplyTheme(string theme)
+    {
+        appliedTheme = theme;
+        var requested = theme switch
+        {
+            "Light" => ElementTheme.Light,
+            "Dark" => ElementTheme.Dark,
+            _ => ElementTheme.Default,
+        };
+        if (RootGrid.RequestedTheme != requested)
+        {
+            RootGrid.RequestedTheme = requested;
+        }
+
+        UpdateCaptionButtonColors();
+    }
+
+    /// <summary>Minimize/maximize/close glyphs must contrast with the custom title bar in both themes.</summary>
+    private void UpdateCaptionButtonColors()
+    {
+        var dark = RootGrid.ActualTheme == ElementTheme.Dark;
+        var titleBar = AppWindow.TitleBar;
+        titleBar.ButtonBackgroundColor = Microsoft.UI.Colors.Transparent;
+        titleBar.ButtonInactiveBackgroundColor = Microsoft.UI.Colors.Transparent;
+        titleBar.ButtonForegroundColor = dark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
+        titleBar.ButtonHoverForegroundColor = titleBar.ButtonForegroundColor;
+        titleBar.ButtonHoverBackgroundColor = dark ? Windows.UI.Color.FromArgb(0x20, 0xFF, 0xFF, 0xFF) : Windows.UI.Color.FromArgb(0x20, 0, 0, 0);
+        titleBar.ButtonInactiveForegroundColor = dark ? Windows.UI.Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF) : Windows.UI.Color.FromArgb(0x99, 0, 0, 0);
+    }
 
     /// <summary>Navigate by tag ("Apps", "Drivers"...). Used by dashboard tiles.</summary>
     public void NavigateTo(string tag)

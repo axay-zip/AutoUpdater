@@ -197,6 +197,21 @@ internal static partial class RemediationCatalog
                 $"Windows Update rejected the driver for {s.Name} as not applicable (hardware id or OS version mismatch).",
                 DriverManualSteps(s)),
 
+            FailureCategory.DeviceNotPresent => Make(
+                ctx.Output?.Contains("not connected", StringComparison.OrdinalIgnoreCase) == true
+                    ? $"{s.Name} is not connected"
+                    : $"{s.Name} was not found on this PC",
+                ctx.Output?.Contains("not connected", StringComparison.OrdinalIgnoreCase) == true
+                    ? $"Windows still has a driver installed for {s.Name}, but the device is not connected right now (removed, unplugged or disabled hardware). This entry comes from the installed-driver list, not from a device that is currently in use."
+                    : $"Windows Update is offering a driver for {s.Name}, but no connected device and no installed driver on this PC matches its hardware ID. This usually means the hardware was replaced or removed and Windows Update is matching an old record. Installing it would have no effect, so AutoUpdater does not select it.",
+                [
+                    "If you removed or replaced this hardware, you can safely ignore this entry.",
+                    "To clean up old device records: open Device Manager (Win+X → Device Manager) → View → Show hidden devices. Greyed-out entries are disconnected devices; right-click one you no longer own → Uninstall device.",
+                    "If you believe the device IS installed, reconnect or enable it, then click Scan again.",
+                    "Windows Update usually stops offering drivers for absent hardware after its next checks; see Settings → Windows Update → Advanced options → Optional updates.",
+                ],
+                links: [new("Optional driver updates", "ms-settings:windowsupdate-optionalupdates")]),
+
             FailureCategory.PowerRequirementNotMet => Make(
                 "Connect to AC power first",
                 "Driver installs and firmware steps are blocked on battery to avoid a power loss mid-install.",

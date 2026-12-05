@@ -85,7 +85,7 @@
             <TextBlock Text="Dashboard" Style="{StaticResource PageTitleStyle}" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom" Margin="0,0,0,6">
                 <ProgressRing IsActive="{x:Bind ViewModel.State.IsBusy, Mode=OneWay}" Width="16" Height="16" />
-                <TextBlock Text="{x:Bind ViewModel.MetaText, Mode=OneWay}" Foreground="{StaticResource SubtleTextBrush}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{x:Bind ViewModel.MetaText, Mode=OneWay}" Foreground="{ThemeResource SubtleTextBrush}" FontSize="13" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <StackPanel x:Name="HeaderActions" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
                 <Button Command="{x:Bind ViewModel.CancelCommand}" Visibility="{x:Bind ViewModel.State.IsBusy, Mode=OneWay}" Content="Cancel" />
@@ -156,7 +156,7 @@
                     <FontIcon Glyph="&#xE896;" FontSize="22" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                     <StackPanel>
                         <TextBlock Text="Update all apps" FontSize="17" FontWeight="SemiBold" />
-                        <TextBlock Text="{x:Bind ViewModel.UpdateAllText, Mode=OneWay}" FontSize="13" Foreground="{StaticResource SubtleTextBrush}" />
+                        <TextBlock Text="{x:Bind ViewModel.UpdateAllText, Mode=OneWay}" FontSize="13" Foreground="{ThemeResource SubtleTextBrush}" />
                     </StackPanel>
                 </StackPanel>
             </Button>
@@ -165,7 +165,7 @@
                     <FontIcon Glyph="&#xE72C;" FontSize="22" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                     <StackPanel>
                         <TextBlock Text="Scan again" FontSize="17" FontWeight="SemiBold" />
-                        <TextBlock Text="{x:Bind ViewModel.MetaText, Mode=OneWay}" FontSize="13" Foreground="{StaticResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{x:Bind ViewModel.MetaText, Mode=OneWay}" FontSize="13" Foreground="{ThemeResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </StackPanel>
             </Button>
@@ -174,7 +174,7 @@
                     <FontIcon Glyph="&#xE81C;" FontSize="22" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                     <StackPanel>
                         <TextBlock Text="Failures &amp; fixes" FontSize="17" FontWeight="SemiBold" />
-                        <TextBlock Text="Details and manual steps" FontSize="13" Foreground="{StaticResource SubtleTextBrush}" />
+                        <TextBlock Text="Details and manual steps" FontSize="13" Foreground="{ThemeResource SubtleTextBrush}" />
                     </StackPanel>
                 </StackPanel>
             </Button>
@@ -197,8 +197,20 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <Border BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,0,0,1" Padding="16,12">
-                        <TextBlock Text="Pending updates &amp; problems" FontWeight="SemiBold" FontSize="15" />
+                    <Border BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="0,0,0,1" Padding="16,8">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Pending updates &amp; problems" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="Select all" IsChecked="{x:Bind ViewModel.Selection.IsAllSelected, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Selection.HasSelectable, Mode=OneWay}"
+                                  ToolTipService.ToolTip="Select or deselect every item that can be updated" MinWidth="0" />
+                        <TextBlock Text="{x:Bind ViewModel.Selection.SummaryText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
                     </Border>
                     <ListView Grid.Row="1" ItemsSource="{x:Bind ViewModel.PendingRows}" SelectedItem="{x:Bind ViewModel.SelectedRow, Mode=TwoWay}"
                               SelectionMode="Single" Padding="4,0">
@@ -208,7 +220,7 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                    <TextBlock Grid.Row="1" Text="Nothing pending. Press Scan now to check again." Foreground="{StaticResource SubtleTextBrush}"
+                    <TextBlock Grid.Row="1" Text="Nothing pending. Press Scan now to check again." Foreground="{ThemeResource SubtleTextBrush}"
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                Visibility="{x:Bind helpers:Ui.Collapsed(HasPending), Mode=OneWay}" />
                 </Grid>
@@ -232,7 +244,7 @@
                             </Grid.ColumnDefinitions>
                             <FontIcon Glyph="{x:Bind Glyph}" FontSize="20" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                             <StackPanel Grid.Column="1">
-                                <TextBlock Text="{x:Bind Label}" FontSize="11" Foreground="{StaticResource DimTextBrush}" CharacterSpacing="80" />
+                                <TextBlock Text="{x:Bind Label}" FontSize="11" Foreground="{ThemeResource DimTextBrush}" CharacterSpacing="80" />
                                 <TextBlock Text="{x:Bind Value}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Value}" />
                             </StackPanel>
                         </Grid>
@@ -242,13 +254,13 @@
         </ItemsRepeater>
 
         <!-- Handheld gamepad hint bar -->
-        <Border x:Name="PadHints" Grid.Row="5" Margin="-28,0" Padding="28,12" Background="#59000000" BorderBrush="{StaticResource CardStrokeBrush}" BorderThickness="0,1,0,0" Visibility="Collapsed">
+        <Border x:Name="PadHints" Grid.Row="5" Margin="-28,0" Padding="28,12" Background="#59000000" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="0,1,0,0" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal" Spacing="26">
-                <TextBlock FontSize="15" Foreground="{StaticResource SubtleTextBrush}"><Run Text="Ⓐ" Foreground="#6CCB5F" FontWeight="Bold" /> Open</TextBlock>
-                <TextBlock FontSize="15" Foreground="{StaticResource SubtleTextBrush}"><Run Text="Ⓑ" Foreground="#FF6B6B" FontWeight="Bold" /> Back</TextBlock>
-                <TextBlock FontSize="15" Foreground="{StaticResource SubtleTextBrush}"><Run Text="Ⓨ" Foreground="#FCE100" FontWeight="Bold" /> Update all</TextBlock>
-                <TextBlock FontSize="15" Foreground="{StaticResource SubtleTextBrush}"><Run Text="Ⓧ" Foreground="#4CC2FF" FontWeight="Bold" /> Scan</TextBlock>
-                <TextBlock FontSize="15" Foreground="{StaticResource SubtleTextBrush}" Text="LB / RB switch section · D-pad moves focus" />
+                <TextBlock FontSize="15" Foreground="{ThemeResource SubtleTextBrush}"><Run Text="Ⓐ" Foreground="#6CCB5F" FontWeight="Bold" /> Open</TextBlock>
+                <TextBlock FontSize="15" Foreground="{ThemeResource SubtleTextBrush}"><Run Text="Ⓑ" Foreground="#FF6B6B" FontWeight="Bold" /> Back</TextBlock>
+                <TextBlock FontSize="15" Foreground="{ThemeResource SubtleTextBrush}"><Run Text="Ⓨ" Foreground="#FCE100" FontWeight="Bold" /> Update all</TextBlock>
+                <TextBlock FontSize="15" Foreground="{ThemeResource SubtleTextBrush}"><Run Text="Ⓧ" Foreground="#4CC2FF" FontWeight="Bold" /> Scan</TextBlock>
+                <TextBlock FontSize="15" Foreground="{ThemeResource SubtleTextBrush}" Text="LB / RB switch section · D-pad moves focus" />
             </StackPanel>
         </Border>
     </Grid>

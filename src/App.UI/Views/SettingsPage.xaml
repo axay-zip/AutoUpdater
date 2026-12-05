@@ -9,6 +9,14 @@
         <StackPanel Padding="28,18,28,24" Spacing="14" MaxWidth="900" HorizontalAlignment="Left">
             <TextBlock Text="Settings" Style="{StaticResource PageTitleStyle}" />
 
+            <TextBlock Text="APPEARANCE" Style="{StaticResource SectionLabelStyle}" />
+            <Border Style="{StaticResource PanelStyle}" Padding="16">
+                <StackPanel Spacing="6">
+                    <ComboBox Header="Theme" ItemsSource="{x:Bind ViewModel.ThemeOptions}" SelectedItem="{x:Bind ViewModel.AppTheme, Mode=TwoWay}" Width="200" />
+                    <TextBlock Text="System follows your Windows light/dark setting. Changes apply immediately." FontSize="12" Foreground="{ThemeResource DimTextBrush}" />
+                </StackPanel>
+            </Border>
+
             <TextBlock Text="SAFETY" Style="{StaticResource SectionLabelStyle}" />
             <Border Style="{StaticResource PanelStyle}" Padding="16">
                 <StackPanel Spacing="10">
@@ -82,7 +90,7 @@
                     <TextBox Header="Optional BIOS reference catalog (JSON file path)" PlaceholderText="See docs/samples/bios-reference.sample.json"
                              Text="{x:Bind ViewModel.BiosCatalogPath, Mode=TwoWay}" />
                     <ComboBox Header="Log level" ItemsSource="{x:Bind ViewModel.LogLevels}" SelectedItem="{x:Bind ViewModel.LogLevel, Mode=TwoWay}" Width="200" />
-                    <TextBlock Text="Log level changes apply after restarting AutoUpdater." FontSize="12" Foreground="{StaticResource DimTextBrush}" />
+                    <TextBlock Text="Log level changes apply after restarting AutoUpdater." FontSize="12" Foreground="{ThemeResource DimTextBrush}" />
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -27,6 +27,14 @@ typographic hierarchy, minimal chrome. Reference mockups: `docs/preview/preview-
 
 Source badges: winget (blue), msstore/MSIX (purple), Registry (amber), choco (green), scoop (violet), Windows Update (cyan).
 
+## Themes
+
+Settings › Appearance offers **System** (default, follows Windows), **Light** and **Dark**. The theme is set on the
+window's root element and applies immediately. Neutral surfaces/text use theme dictionaries in `Metro.xaml`
+(`PanelBrush`, `CardStrokeBrush`, `SubtleTextBrush`, `DimTextBrush`, `InsetBrush`, `StepBackgroundBrush`) and must
+be referenced with `{ThemeResource}`. Metro tile colours are identical in both themes. Status colours use mid-tones
+readable on both backgrounds. Caption buttons are recoloured on every theme change.
+
 ## Typography
 
 * Page titles: Segoe UI Variable Display, 30 px semibold.

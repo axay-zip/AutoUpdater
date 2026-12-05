@@ -42,6 +42,8 @@ public enum FailureCategory
     WindowsUpdateServiceUnavailable,
     DriverNotApplicable,
     PowerRequirementNotMet,
+    /// <summary>A driver offer or record refers to hardware that is not on this PC.</summary>
+    DeviceNotPresent,
     Cancelled,
 }
 

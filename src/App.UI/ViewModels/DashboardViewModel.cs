@@ -28,9 +28,14 @@ public sealed partial class DashboardViewModel : ObservableObject
         this.updater = updater;
         this.settings = settings;
         state.PropertyChanged += OnStateChanged;
+        Selection = new SelectAllTracker(PendingRows);
+        Selection.PropertyChanged += (_, _) => OnPropertyChanged(nameof(UpdateAllText));
         state.RowsRebuilt += (_, _) => Rebuild();
         Rebuild();
     }
+
+    /// <summary>"Select all" state for the pending list (apps and drivers).</summary>
+    public SelectAllTracker Selection { get; }
 
     public AppState State => state;
 
@@ -64,9 +69,10 @@ public sealed partial class DashboardViewModel : ObservableObject
         ? $"Last scan {t:t} · {state.Software?.Items.Count ?? 0} apps · {state.Drivers?.Drivers.Count ?? 0} devices"
         : state.IsBusy ? state.BusyText : "Not scanned yet — press Scan now";
 
-    public int UpdatableCount => state.AppRows.Count(r => r.CanUpdate && r.State == RowState.Ready);
+    public int UpdatableCount => Selection.SelectedCount;
 
-    public string UpdateAllText => $"Update all ({UpdatableCount})";
+    /// <summary>"Update all (N)" when everything is selected, otherwise "Update selected (N)".</summary>
+    public string UpdateAllText => Selection.IsAllSelected == true ? $"Update all ({UpdatableCount})" : $"Update selected ({UpdatableCount})";
 
     public bool IsDryRun => settings.Current.DryRun;
 
@@ -101,8 +107,16 @@ public sealed partial class DashboardViewModel : ObservableObject
     [RelayCommand]
     private async Task UpdateAllAsync()
     {
-        var rows = state.AppRows.Where(r => r.CanUpdate && r.IsSelected && r.State is RowState.Ready or RowState.Failed).ToList();
-        await updater.UpdateAppsAsync(rows).ConfigureAwait(true);
+        var selected = Selection.SelectedRows.Where(r => r.State is RowState.Ready or RowState.Failed or RowState.Skipped).ToList();
+        await updater.UpdateAppsAsync(selected.Where(r => !r.IsDriver).ToList()).ConfigureAwait(true);
+
+        // Selected drivers go through the driver workflow (power gate, optional restore point, UAC).
+        var drivers = selected.Where(r => r.IsDriver).ToList();
+        if (drivers.Count > 0)
+        {
+            await updater.InstallDriversAsync(drivers, settings.Current.CreateRestorePointBeforeDrivers).ConfigureAwait(true);
+        }
+
         Refresh();
     }
 
@@ -118,8 +132,8 @@ public sealed partial class DashboardViewModel : ObservableObject
         BuildTiles();
 
         PendingRows.Clear();
-        foreach (var row in state.AppRows.Where(r => r.HasUpdate || r.IsFailed).Concat(state.DriverRows.Where(r => r.HasUpdate || r.IsFailed))
-                     .OrderByDescending(r => r.IsFailed).ThenBy(r => r.IsDriver).Take(50))
+        foreach (var row in state.AppRows.Where(r => r.IsPending || r.IsFailed).Concat(state.DriverRows.Where(r => r.IsPending))
+                     .OrderByDescending(r => r.IsFailed).ThenBy(r => r.IsDriver))
         {
             PendingRows.Add(row);
         }

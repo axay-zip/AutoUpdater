@@ -27,6 +27,9 @@ public sealed partial class AppState : ObservableObject
     public partial PowerState? Power { get; set; }
 
     [ObservableProperty]
+    public partial WindowsUpdateStatus? WindowsUpdate { get; set; }
+
+    [ObservableProperty]
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]

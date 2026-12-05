@@ -31,6 +31,8 @@ public sealed partial class RemediationPanel : UserControl, INotifyPropertyChang
 
     public bool HasRow => Row is not null;
 
+    public int DetailCount => Row?.Details.Count ?? 0;
+
     public bool CanRetry => Row is { CanUpdate: true } r && r.State is RowState.Failed or RowState.Ready or RowState.Skipped;
 
     public bool CanRetryInteractive => Row is { CanUpdate: true, IsDriver: false, IsFailed: true };
@@ -56,6 +58,7 @@ public sealed partial class RemediationPanel : UserControl, INotifyPropertyChang
     private void RaiseAll()
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasRow)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DetailCount)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanRetry)));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CanRetryInteractive)));
     }

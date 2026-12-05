@@ -17,8 +17,8 @@
             <!-- Nothing selected -->
             <StackPanel Padding="20" Spacing="6" VerticalAlignment="Center" HorizontalAlignment="Center"
                         Visibility="{x:Bind helpers:Ui.Collapsed(HasRow), Mode=OneWay}">
-                <FontIcon Glyph="&#xE946;" FontSize="28" Foreground="{StaticResource SubtleTextBrush}" />
-                <TextBlock Text="Select an item to see details and manual steps." Foreground="{StaticResource SubtleTextBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                <FontIcon Glyph="&#xE946;" FontSize="28" Foreground="{ThemeResource SubtleTextBrush}" />
+                <TextBlock Text="Select an item to see details and manual steps." Foreground="{ThemeResource SubtleTextBrush}" TextWrapping="Wrap" TextAlignment="Center" />
             </StackPanel>
 
             <ScrollViewer Visibility="{x:Bind HasRow, Mode=OneWay}" XYFocusKeyboardNavigation="Enabled">
@@ -34,7 +34,7 @@
                         </Border>
                         <StackPanel Grid.Column="1">
                             <TextBlock Text="{x:Bind Row.Name, Mode=OneWay}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <TextBlock Text="{x:Bind Row.VersionText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource SubtleTextBrush}" />
+                            <TextBlock Text="{x:Bind Row.VersionText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{ThemeResource SubtleTextBrush}" />
                         </StackPanel>
                     </Grid>
 
@@ -49,7 +49,7 @@
                                 <FontIcon Glyph="&#xE7BA;" Foreground="#FF99A4" VerticalAlignment="Top" Margin="0,2,0,0" />
                                 <StackPanel Grid.Column="1" Spacing="4">
                                     <TextBlock Text="{x:Bind Row.Diagnosis.Title, Mode=OneWay}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                    <TextBlock Text="{x:Bind Row.Diagnosis.Explanation, Mode=OneWay}" Foreground="{StaticResource SubtleTextBrush}" TextWrapping="Wrap" FontSize="13" />
+                                    <TextBlock Text="{x:Bind Row.Diagnosis.Explanation, Mode=OneWay}" Foreground="{ThemeResource SubtleTextBrush}" TextWrapping="Wrap" FontSize="13" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -64,11 +64,11 @@
                                 <RowDefinition />
                                 <RowDefinition />
                             </Grid.RowDefinitions>
-                            <TextBlock Text="Category" Foreground="{StaticResource DimTextBrush}" FontSize="12" />
+                            <TextBlock Text="Category" Foreground="{ThemeResource DimTextBrush}" FontSize="12" />
                             <TextBlock Grid.Column="1" Text="{x:Bind Row.Diagnosis.Category, Mode=OneWay}" FontSize="12" />
-                            <TextBlock Grid.Row="1" Text="Code" Foreground="{StaticResource DimTextBrush}" FontSize="12" />
+                            <TextBlock Grid.Row="1" Text="Code" Foreground="{ThemeResource DimTextBrush}" FontSize="12" />
                             <TextBlock Grid.Row="1" Grid.Column="1" Text="{x:Bind Row.Diagnosis.CodeDisplay, Mode=OneWay, TargetNullValue='—'}" FontSize="12" IsTextSelectionEnabled="True" />
-                            <TextBlock Grid.Row="2" Text="Source" Foreground="{StaticResource DimTextBrush}" FontSize="12" />
+                            <TextBlock Grid.Row="2" Text="Source" Foreground="{ThemeResource DimTextBrush}" FontSize="12" />
                             <TextBlock Grid.Row="2" Grid.Column="1" Text="{x:Bind Row.Badge, Mode=OneWay}" FontSize="12" />
                         </Grid>
 
@@ -101,9 +101,28 @@
 
                     <!-- No diagnosis yet -->
                     <StackPanel Spacing="8" Visibility="{x:Bind helpers:Ui.Collapsed(Row.HasDiagnosis), Mode=OneWay, FallbackValue=Collapsed}">
-                        <TextBlock Text="{x:Bind Row.StatusText, Mode=OneWay}" Foreground="{StaticResource SubtleTextBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="{x:Bind Row.Subtitle, Mode=OneWay}" Foreground="{StaticResource DimTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind Row.StatusText, Mode=OneWay}" Foreground="{ThemeResource SubtleTextBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind Row.Subtitle, Mode=OneWay}" Foreground="{ThemeResource DimTextBrush}" FontSize="12" TextWrapping="Wrap" />
                         <Button Content="How do I update this manually?" Click="OnExplainClick" />
+                    </StackPanel>
+
+                    <!-- Where this information comes from (helps users spot stale or remembered entries) -->
+                    <StackPanel Spacing="6" Visibility="{x:Bind helpers:Ui.VisibleIfAny(DetailCount), Mode=OneWay}">
+                        <TextBlock Text="DETAILS &amp; DATA SOURCE" Style="{StaticResource SectionLabelStyle}" />
+                        <ItemsControl ItemsSource="{x:Bind Row.Details, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:InfoLine">
+                                    <Grid ColumnSpacing="10" Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="150" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind Label}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Value}" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
 
                     <!-- Actions -->

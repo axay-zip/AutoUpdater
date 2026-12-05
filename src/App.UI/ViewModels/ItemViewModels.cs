@@ -53,7 +53,7 @@ public sealed partial class UpdateRowViewModel : ObservableObject
 {
     private static readonly string[] Palette = ["#1E4FA3", "#2D8CFF", "#5B2D8F", "#7A5A14", "#B4441A", "#0E6A8A", "#2E7D32", "#8E2C48", "#455A64"];
 
-    public UpdateRowViewModel(SoftwareItem item)
+    public UpdateRowViewModel(SoftwareItem item, SoftwareScanResult? scan = null)
     {
         Software = item;
         Key = item.Key;
@@ -75,27 +75,126 @@ public sealed partial class UpdateRowViewModel : ObservableObject
             UpdateEligibility.UpToDate => (RowState.Info, "Up to date"),
             _ => (IsManual ? RowState.Manual : RowState.Info, IsManual ? "Check manually" : "Unknown"),
         };
+        IsPending = item.HasUpdate;
+        Details = BuildDetails(item, scan);
     }
 
-    public UpdateRowViewModel(DriverItem driver)
+    public UpdateRowViewModel(DriverItem driver, DriverScanResult? scan = null)
     {
         Driver = driver;
         IsDriver = true;
         Key = driver.Key;
         Name = driver.DeviceName;
-        Subtitle = $"{driver.DeviceClass ?? "Device"}{(driver.CurrentDate is { } d ? $" · {d:yyyy-MM-dd}" : string.Empty)}";
+        Subtitle = $"{driver.DeviceClass ?? "Device"}{(driver.CurrentDate is { } d ? $" · {d:yyyy-MM-dd}" : string.Empty)}" + driver.Presence switch
+        {
+            DevicePresence.NotConnected => " · not connected",
+            DevicePresence.NotDetected => " · device not found on this PC",
+            _ => string.Empty,
+        };
         Badge = driver.UpdateSource ?? "PnP";
-        CurrentVersion = driver.CurrentVersion ?? "?";
+        CurrentVersion = driver.CurrentVersion ?? "not installed";
         AvailableVersion = driver.AvailableVersion ?? (driver.Status == DriverStatus.UpdateAvailable ? "newer" : null);
-        CanUpdate = driver.Status == DriverStatus.UpdateAvailable && driver.UpdateId is not null;
+        // Offers for devices that are not connected / not on this PC are shown but never actionable.
+        CanUpdate = driver.IsActionable;
         IsSelected = CanUpdate;
+        IsPending = driver.IsActionable || driver.Status == DriverStatus.Problem;
+        NeedsAttention = IsPending || driver.Status == DriverStatus.NotDetected || (driver.Presence == DevicePresence.NotConnected && driver.UpdateId is not null);
         (State, StatusText) = driver.Status switch
         {
+            DriverStatus.NotDetected => (RowState.Skipped, "Device not found on this PC"),
+            DriverStatus.UpdateAvailable when driver.Presence == DevicePresence.NotConnected => (RowState.Skipped, "Device not connected"),
             DriverStatus.UpdateAvailable => (RowState.Ready, "Ready"),
             DriverStatus.Problem => (RowState.Failed, $"Device problem (code {driver.ProblemCode})"),
+            DriverStatus.UpToDate when driver.Presence == DevicePresence.NotConnected => (RowState.Info, "Not connected"),
             DriverStatus.UpToDate => (RowState.Info, "Up to date"),
             _ => (RowState.Info, "Unknown"),
         };
+        Details = BuildDetails(driver, scan);
+    }
+
+    /// <summary>"Where this information comes from" lines shown in the details drawer.</summary>
+    public IReadOnlyList<InfoLine> Details { get; }
+
+    /// <summary>Shown in the Dashboard "Pending updates &amp; problems" list.</summary>
+    public bool IsPending { get; }
+
+    /// <summary>Drivers page default filter: pending items plus offers for absent or disconnected hardware.</summary>
+    public bool NeedsAttention { get; }
+
+    private static List<InfoLine> BuildDetails(SoftwareItem item, SoftwareScanResult? scan)
+    {
+        var lines = new List<InfoLine>
+        {
+            new("Data source", item.ProviderName switch
+            {
+                "WinGet" => $"Windows Package Manager: winget list / winget upgrade (source \"{item.SourceDetail}\")",
+                "Appx" => "MSIX / Microsoft Store packages installed for your account (Windows PackageManager API)",
+                "Registry" => "Programs and Features uninstall entry in the Windows Registry (HKLM / HKCU)",
+                "Chocolatey" => "Chocolatey: choco list / choco outdated",
+                "Scoop" => "Scoop: scoop list / scoop status",
+                "Portable" => "Portable app folder from Settings (file version resource)",
+                _ => item.ProviderName,
+            }),
+            new("Package / entry id", item.Id),
+            new("Update method", item.UpdateMethod.ToString()),
+        };
+        if (item.AlsoSeenIn.Count > 0)
+        {
+            lines.Add(new("Also reported by", string.Join(", ", item.AlsoSeenIn)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(item.InstallLocation))
+        {
+            lines.Add(new("Install location", item.InstallLocation));
+        }
+
+        if (scan is not null)
+        {
+            lines.Add(new("Scanned by AutoUpdater", scan.CompletedAt.ToString("g", System.Globalization.CultureInfo.CurrentCulture)));
+        }
+
+        return lines;
+    }
+
+    private static List<InfoLine> BuildDetails(DriverItem d, DriverScanResult? scan)
+    {
+        var lines = new List<InfoLine>
+        {
+            new("Data source", d.DataSource),
+            new("Device status", d.Presence switch
+            {
+                DevicePresence.Present => "Connected (Windows lists this device right now)",
+                DevicePresence.NotConnected => "Not connected (Windows only remembers the installed driver)",
+                _ => "Not found (no connected device or installed driver has this hardware ID)",
+            }),
+        };
+        if (d.HardwareId is not null)
+        {
+            lines.Add(new("Hardware ID", d.HardwareId));
+        }
+
+        if (d.DeviceInstanceId is not null)
+        {
+            lines.Add(new("Device instance", d.DeviceInstanceId));
+        }
+
+        if (d.CurrentVersion is not null)
+        {
+            lines.Add(new("Installed driver", $"{d.CurrentVersion}{(d.CurrentDate is { } cd ? $" ({cd:yyyy-MM-dd})" : string.Empty)}{(d.DriverProvider is { } p ? $" · {p}" : string.Empty)}{(d.InfName is { } inf ? $" · {inf}" : string.Empty)}"));
+        }
+
+        if (d.UpdateTitle is not null)
+        {
+            lines.Add(new("Windows Update offer", $"{d.UpdateTitle}{(d.AvailableDate is { } ad ? $" (driver date {ad:yyyy-MM-dd})" : string.Empty)}"));
+        }
+
+        if (scan is not null)
+        {
+            lines.Add(new("Windows last checked for updates", scan.WindowsUpdateLastSearch?.ToString("g", System.Globalization.CultureInfo.CurrentCulture) ?? "Unknown"));
+            lines.Add(new("Scanned by AutoUpdater", scan.CompletedAt.ToString("g", System.Globalization.CultureInfo.CurrentCulture)));
+        }
+
+        return lines;
     }
 
     public SoftwareItem? Software { get; }
@@ -184,11 +283,12 @@ public sealed partial class UpdateRowViewModel : ObservableObject
 
     public string StatusColor => State switch
     {
-        RowState.Failed => "#FF99A4",
-        RowState.Done => "#6CCB5F",
-        RowState.Working => "#4CC2FF",
-        RowState.Manual => "#FCE100",
-        _ => "#A9A9B3",
+        // Mid-tone colours that stay readable on both the light and the dark theme.
+        RowState.Failed => "#D9475A",
+        RowState.Done => "#3FA84F",
+        RowState.Working => "#2F8FDB",
+        RowState.Manual => "#C8860A",
+        _ => "#8A8A94",
     };
 
     public string StatusGlyph => State switch
