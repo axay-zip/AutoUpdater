@@ -175,21 +175,3 @@ AutoUpdater is built on these open-source projects and Microsoft components (ful
 MIT for this project's own code — see [LICENSE](LICENSE). Third-party components keep their own licenses — see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [licenses/](licenses/).
 
-## Publishing checklist (verify manually before making the repository public)
-
-- [ ] Replace `[YOUR NAME OR ORGANIZATION]` in `LICENSE` and `<your-account>` in this README and `docs/building.md`.
-- [ ] Re-check every `VERIFY` in `THIRD-PARTY-NOTICES.md`, `src/App.Diagnostics/KnownErrorCodes.cs` (winget codes),
-      `src/App.Hardware/Data/bios-vendors.json` (entries with `"verify": true`) and `installer/AutoUpdater.iss`.
-- [ ] Read the Windows App SDK license terms (`licenses/WindowsAppSDK-LICENSE.txt`) and confirm redistribution fits your use.
-- [ ] Confirm the Inno Setup license and that the script compiles with the Inno Setup version you use (6.3+ / 7.x).
-- [ ] Confirm the Windows 10 versions you support are on the .NET 10 supported-OS list, and plan to re-release when
-      .NET 10 security patches ship.
-- [ ] Security check: confirm the NVD attribution wording on https://nvd.nist.gov/developers/terms-of-use, the dates in
-      `src/App.Security/Data/windows-lifecycle.json` and the PQC thresholds in `src/App.Security/Pqc/PqcRules.cs`.
-- [ ] Only add entries to `src/App.Security/Data/cpe-map.json` after checking the ID exists in NVD and that the version
-      Windows reports uses the same numbering as NVD.
-- [ ] Run the clean-VM checklist in `docs/building.md` (offline install, x64 and ARM64, VM detection, dry-run, UAC paths).
-- [ ] Test on real laptop / handheld hardware (power gate, battery tile, gamepad navigation).
-- [ ] Decide whether to code-sign; unsigned installers show SmartScreen warnings.
-- [ ] Confirm the GitHub Actions versions (`checkout@v7`, `setup-dotnet@v6`, `upload-artifact@v7`) are still current.
-- [ ] Make sure no local logs, `settings.json`, certificates or `.env` files are committed (`git status` before pushing).
