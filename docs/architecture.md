@@ -91,6 +91,10 @@ sequenceDiagram
 * **Execution**: sequential (installers rarely tolerate parallel runs), `CancellationToken` everywhere,
   live `UpdateProgress` (download %, verify, install), exit-code capture, `RetryPolicy` with exponential backoff
   for failures the engine marks `IsTransient`, and exclusion/pin checks right before running.
+* **Queue (UI)**: `UpdateCoordinator` serialises update batches with a semaphore. Requests made while an update runs are
+  queued (rows show "Queued"); rows already queued or updating are skipped so nothing installs twice; one shared
+  cancellation token lets Cancel stop the running batch and clear the queue. `AppState.IsScanning` and
+  `AppState.IsUpdating` are separate, so Update buttons stay usable during updates while Scan waits.
 * **Dry-run**: the orchestrator, driver install and restore point all short-circuit and log "would do X".
 
 ### WinGet integration choice

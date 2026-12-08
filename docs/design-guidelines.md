@@ -50,8 +50,11 @@ readable on both backgrounds. Caption buttons are recoloured on every theme chan
 * **Update row** (`Controls/UpdateRowView`): checkbox, initials icon, name + source badge + publisher,
   `current → available`, status with glyph and progress bar.
 * **Remediation drawer** (`Controls/RemediationPanel`): red cause card (title + explanation), category/code/source,
-  "FIX IT MANUALLY" numbered steps, safe links (https, ms-settings, ms-windows-store only), Retry / Retry with
-  installer window / Copy diagnostics.
+  "FIX IT MANUALLY" numbered steps, safe links (https, ms-settings, ms-windows-store only), a main action labelled
+  "Update now" / "Install driver" (only "Retry update" / "Retry install" after a failure; hidden while queued,
+  updating or done), Retry with installer window (failures only) and Copy diagnostics.
+* **Select all**: tri-state checkbox over the rows that can be updated. Ticking individual rows makes it partly
+  checked; clicking a partly checked box selects everything (File Explorer behaviour).
 * **Title bar chips**: device profile (click to override), privilege level, dry-run or battery state.
 
 ## Accessibility

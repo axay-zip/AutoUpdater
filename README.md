@@ -45,8 +45,9 @@ It adapts its layout and safety checks to the device: **Laptop, Desktop, Virtual
   Your app list is never uploaded. See [docs/security-checks.md](docs/security-checks.md).
 * **Post-quantum readiness**: checks Windows ML-KEM/ML-DSA support, browsers, SSH, bundled OpenSSL, .NET/Java
   runtimes, certificates and the TPM, and gives a readiness score with recommendations.
-* **Select all / Update selected** on the Dashboard, Apps and Drivers lists, and a **Light / Dark / System theme**
-  setting (Settings › Appearance).
+* **Select all / Update selected** on the Dashboard, Apps and Drivers lists. Updates you start while another is running
+  are **queued** (shown as "Queued") and run one after another. A **Light / Dark / System theme** setting
+  (Settings › Appearance).
 * **Safe by design**: runs as a standard user and asks for UAC only for privileged tasks through an allow-listed
   elevated worker; no shell commands; redacted, rotating logs.
 * **Standalone installer**: self-contained .NET + Windows App SDK runtime; installs and runs offline.
