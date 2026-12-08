@@ -33,8 +33,18 @@ public sealed partial class SelectAllTracker : ObservableObject
         }
         set
         {
-            // A click on the indeterminate box arrives as null/false: treat it as "deselect all".
-            var select = value == true;
+            // The CheckBox binding is two-way, so every state the tracker publishes (e.g. "indeterminate" right after
+            // the user ticks one row) is written straight back here. Those echoes must be ignored; otherwise ticking a
+            // single row was read as "deselect all" and immediately unticked it again.
+            var current = IsAllSelected;
+            if (value is null || value == current)
+            {
+                return;
+            }
+
+            // A real click: unchecked -> select all, checked -> deselect all. A click on the indeterminate box arrives
+            // as false (the CheckBox is not three-state); like File Explorer, that selects everything.
+            var select = value == true || current is null;
             updating = true;
             foreach (var r in rows.Where(r => r.CanUpdate))
             {

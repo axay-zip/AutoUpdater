@@ -38,6 +38,8 @@ public enum RowState
 {
     Info,
     Ready,
+    /// <summary>Waiting for an update that is already running to finish.</summary>
+    Queued,
     Working,
     Done,
     Failed,
@@ -253,7 +255,7 @@ public sealed partial class UpdateRowViewModel : ObservableObject
     public partial bool IsSelected { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusColor), nameof(StatusGlyph), nameof(ShowProgress), nameof(IsFailed))]
+    [NotifyPropertyChangedFor(nameof(StatusColor), nameof(StatusGlyph), nameof(ShowProgress), nameof(IsFailed), nameof(IsInFlight), nameof(ActionText), nameof(ActionGlyph))]
     public partial RowState State { get; set; }
 
     [ObservableProperty]
@@ -273,6 +275,20 @@ public sealed partial class UpdateRowViewModel : ObservableObject
 
     public bool ShowProgress => State == RowState.Working;
 
+    /// <summary>Queued or in progress: another click must not start it twice.</summary>
+    public bool IsInFlight => State is RowState.Queued or RowState.Working;
+
+    /// <summary>Label of the drawer's main action: "Retry" only after a failure.</summary>
+    public string ActionText => (IsFailed, IsDriver) switch
+    {
+        (true, true) => "Retry install",
+        (true, false) => "Retry update",
+        (false, true) => "Install driver",
+        _ => "Update now",
+    };
+
+    public string ActionGlyph => IsFailed ? "\uE72C" : "\uE896";
+
     public bool IsIndeterminate => Percent is null;
 
     public double PercentValue => Percent ?? 0;
@@ -286,7 +302,7 @@ public sealed partial class UpdateRowViewModel : ObservableObject
         // Mid-tone colours that stay readable on both the light and the dark theme.
         RowState.Failed => "#D9475A",
         RowState.Done => "#3FA84F",
-        RowState.Working => "#2F8FDB",
+        RowState.Working or RowState.Queued => "#2F8FDB",
         RowState.Manual => "#C8860A",
         _ => "#8A8A94",
     };
@@ -296,6 +312,7 @@ public sealed partial class UpdateRowViewModel : ObservableObject
         RowState.Failed => "",
         RowState.Done => "",
         RowState.Working => "",
+        RowState.Queued => "\uE823",
         RowState.Manual => "",
         RowState.Skipped => "",
         _ => string.Empty,

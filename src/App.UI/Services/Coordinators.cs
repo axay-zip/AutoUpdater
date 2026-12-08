@@ -48,7 +48,7 @@ public sealed class ScanCoordinator(
         cts = new CancellationTokenSource();
         var ct = cts.Token;
         var scanCompleted = false;
-        state.IsBusy = true;
+        state.IsScanning = true;
         try
         {
             state.BusyText = "Detecting device…";
@@ -84,7 +84,7 @@ public sealed class ScanCoordinator(
         }
         finally
         {
-            state.IsBusy = false;
+            state.IsScanning = false;
             state.BusyText = string.Empty;
         }
 
@@ -166,23 +166,33 @@ public sealed class UpdateCoordinator(
     ISettingsStore settings,
     ILogger<UpdateCoordinator> logger) : IDisposable
 {
+    // Installers must run one at a time, so requests wait their turn here instead of being dropped.
+    private readonly SemaphoreSlim gate = new(1, 1);
     private CancellationTokenSource? cts;
+    private int pendingBatches;
 
-    public void Dispose() => cts?.Dispose();
+    public void Dispose()
+    {
+        cts?.Dispose();
+        gate.Dispose();
+    }
 
-    public bool IsRunning { get; private set; }
+    /// <summary>True while any update batch is running or waiting in the queue.</summary>
+    public bool IsRunning => pendingBatches > 0;
 
+    /// <summary>Cancels the running update and everything queued behind it.</summary>
     public void Cancel() => cts?.Cancel();
 
     public async Task UpdateAppsAsync(IReadOnlyList<UpdateRowViewModel> rows, bool interactive = false)
     {
-        var targets = rows.Where(r => r.Software is not null).ToList();
-        if (targets.Count == 0 || IsRunning)
+        // Rows already queued or updating are skipped so a second click never installs twice.
+        var targets = rows.Where(r => r.Software is not null && !r.IsInFlight).ToList();
+        if (targets.Count == 0)
         {
             return;
         }
 
-        await RunAsync(async ct =>
+        await RunQueuedAsync(targets, async ct =>
         {
             var progress = new Progress<UpdateProgress>(OnProgress);
             var results = await Task.Run(() => orchestrator.UpdateAsync(targets.Select(t => t.Software!), progress, ct, interactive), ct).ConfigureAwait(true);
@@ -192,13 +202,13 @@ public sealed class UpdateCoordinator(
 
     public async Task InstallDriversAsync(IReadOnlyList<UpdateRowViewModel> rows, bool createRestorePoint)
     {
-        var targets = rows.Where(r => r.Driver is { UpdateId: not null }).ToList();
-        if (targets.Count == 0 || IsRunning)
+        var targets = rows.Where(r => r.Driver is { UpdateId: not null } && !r.IsInFlight).ToList();
+        if (targets.Count == 0)
         {
             return;
         }
 
-        await RunAsync(async ct =>
+        await RunQueuedAsync(targets, async ct =>
         {
             var progress = new Progress<UpdateProgress>(OnProgress);
             var result = await Task.Run(() => drivers.InstallAsync(targets.Select(t => t.Driver!).ToList(), state.CurrentProfile, createRestorePoint, progress, ct), ct).ConfigureAwait(true);
@@ -255,27 +265,61 @@ public sealed class UpdateCoordinator(
         return LogRedactor.ForCurrentUser().Redact(string.Join(Environment.NewLine, lines));
     }
 
-    private async Task RunAsync(Func<CancellationToken, Task> work)
+    /// <summary>
+    /// Marks the rows "Queued", waits for any running batch to finish, then runs this one. All batches share one
+    /// cancellation token, so Cancel stops the running update and clears the queue. Runs on the UI thread.
+    /// </summary>
+    private async Task RunQueuedAsync(IReadOnlyList<UpdateRowViewModel> targets, Func<CancellationToken, Task> work)
     {
-        IsRunning = true;
-        state.IsBusy = true;
-        state.BusyText = settings.Current.DryRun ? "Dry-run: simulating updates…" : "Updating…";
-        cts?.Dispose();
-        cts = new CancellationTokenSource();
+        if (cts is null || cts.IsCancellationRequested)
+        {
+            cts?.Dispose();
+            cts = new CancellationTokenSource();
+        }
+
+        var token = cts.Token;
+        foreach (var row in targets)
+        {
+            row.State = RowState.Queued;
+            row.Percent = null;
+            row.StatusText = "Queued";
+        }
+
+        pendingBatches++;
+        state.IsUpdating = true;
+        RefreshBusyText();
+        await gate.WaitAsync().ConfigureAwait(true);
         try
         {
-            await work(cts.Token).ConfigureAwait(true);
+            token.ThrowIfCancellationRequested();
+            await work(token).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
-            logger.LogInformation("Update run cancelled");
+            logger.LogInformation("Update batch cancelled");
         }
         finally
         {
-            IsRunning = false;
-            state.IsBusy = false;
-            state.BusyText = string.Empty;
+            // Anything this batch did not get to (cancelled while queued or mid-run) must not stay "Queued" forever.
+            foreach (var row in targets.Where(r => r.IsInFlight))
+            {
+                row.State = RowState.Skipped;
+                row.StatusText = "Cancelled";
+            }
+
+            gate.Release();
+            pendingBatches--;
+            state.IsUpdating = pendingBatches > 0;
+            RefreshBusyText();
         }
+    }
+
+    private void RefreshBusyText()
+    {
+        state.BusyText = pendingBatches == 0 ? string.Empty
+            : settings.Current.DryRun ? "Dry-run: simulating updates…"
+            : pendingBatches > 1 ? $"Updating… ({pendingBatches - 1} more queued)"
+            : "Updating…";
     }
 
     private void OnProgress(UpdateProgress p)
@@ -291,7 +335,7 @@ public sealed class UpdateCoordinator(
             UpdateStage.Completed => RowState.Done,
             UpdateStage.Failed => RowState.Failed,
             UpdateStage.Cancelled => RowState.Skipped,
-            UpdateStage.Queued => RowState.Ready,
+            UpdateStage.Queued => RowState.Queued,
             _ => RowState.Working,
         };
         row.Percent = p.Percent;

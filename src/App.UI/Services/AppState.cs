@@ -38,8 +38,17 @@ public sealed partial class AppState : ObservableObject
     [ObservableProperty]
     public partial string SecurityStatusText { get; set; } = string.Empty;
 
+    /// <summary>A scan is running (blocks scanning again and updating, because rows are being rebuilt).</summary>
     [ObservableProperty]
-    public partial bool IsBusy { get; set; }
+    [NotifyPropertyChangedFor(nameof(IsBusy))]
+    public partial bool IsScanning { get; set; }
+
+    /// <summary>An update is running or queued. More updates can still be queued meanwhile.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBusy))]
+    public partial bool IsUpdating { get; set; }
+
+    public bool IsBusy => IsScanning || IsUpdating;
 
     [ObservableProperty]
     public partial string BusyText { get; set; } = string.Empty;
