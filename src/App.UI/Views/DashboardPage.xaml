@@ -73,6 +73,9 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- Header -->
@@ -107,13 +110,87 @@
             </StackPanel>
         </Grid>
 
+        <!-- Profile, privilege and power. These used to sit in the title bar. -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+            <DropDownButton Padding="10,4" CornerRadius="12" FontSize="12"
+                            AutomationProperties.Name="Device profile"
+                            ToolTipService.ToolTip="{x:Bind Shell.ProfileReasons, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon Glyph="{x:Bind Shell.ProfileGlyph, Mode=OneWay}" FontSize="12" />
+                    <TextBlock Text="{x:Bind Shell.ProfileText, Mode=OneWay}" FontWeight="SemiBold" />
+                </StackPanel>
+                <DropDownButton.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                        <MenuFlyoutItem Text="Auto-detect" Command="{x:Bind Shell.SetProfileOverrideCommand}" CommandParameter="Auto" />
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem Text="Desktop" Command="{x:Bind Shell.SetProfileOverrideCommand}" CommandParameter="Desktop" />
+                        <MenuFlyoutItem Text="Laptop" Command="{x:Bind Shell.SetProfileOverrideCommand}" CommandParameter="Laptop" />
+                        <MenuFlyoutItem Text="Virtual Machine" Command="{x:Bind Shell.SetProfileOverrideCommand}" CommandParameter="VirtualMachine" />
+                        <MenuFlyoutItem Text="Gaming Handheld" Command="{x:Bind Shell.SetProfileOverrideCommand}" CommandParameter="Handheld" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+            <Border Style="{StaticResource ChipBorderStyle}">
+                <TextBlock Text="{x:Bind Shell.ElevationText}" FontSize="12" Foreground="{ThemeResource SubtleTextBrush}" />
+            </Border>
+            <Border Style="{StaticResource ChipBorderStyle}" Visibility="{x:Bind helpers:Ui.Collapsed(Shell.ShowBattery), Mode=OneWay}">
+                <TextBlock Text="{x:Bind Shell.DryRunText, Mode=OneWay}" FontSize="12" />
+            </Border>
+            <Border Style="{StaticResource ChipBorderStyle}" Visibility="{x:Bind Shell.ShowBattery, Mode=OneWay}">
+                <TextBlock Text="{x:Bind Shell.BatteryText, Mode=OneWay}" FontSize="12" />
+            </Border>
+        </StackPanel>
+
+        <InfoBar Grid.Row="2" IsOpen="{x:Bind ViewModel.State.AppUpdateAvailable, Mode=OneWay}" IsClosable="False" Severity="Informational"
+                 Title="{x:Bind ViewModel.State.AppUpdateTitle, Mode=OneWay}" Message="{x:Bind ViewModel.State.AppUpdateMessage, Mode=OneWay}">
+            <InfoBar.ActionButton>
+                <Button Content="{x:Bind ViewModel.InstallAppUpdateText, Mode=OneWay}" Command="{x:Bind ViewModel.InstallAppUpdateCommand}"
+                        IsEnabled="{x:Bind helpers:Ui.Not(ViewModel.State.AppUpdateBusy), Mode=OneWay}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
         <!-- Profile / power / restart banner -->
-        <InfoBar Grid.Row="1" IsOpen="{x:Bind ViewModel.BannerOpen, Mode=OneWay}" IsClosable="False"
+        <InfoBar Grid.Row="3" IsOpen="{x:Bind ViewModel.BannerOpen, Mode=OneWay}" IsClosable="False"
                  Title="{x:Bind ViewModel.BannerTitle, Mode=OneWay}" Message="{x:Bind ViewModel.BannerMessage, Mode=OneWay}"
                  Severity="{x:Bind ViewModel.BannerSeverity, Mode=OneWay}" />
 
+        <Grid Grid.Row="4" ColumnSpacing="10" RowSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border Style="{StaticResource PanelStyle}" Padding="14,10">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="APPS" Style="{StaticResource SectionLabelStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.State.AppsStageText, Mode=OneWay}" FontSize="13" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Style="{StaticResource PanelStyle}" Padding="14,10">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="DRIVERS" Style="{StaticResource SectionLabelStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.State.DriversStageText, Mode=OneWay}" FontSize="13" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="1" Style="{StaticResource PanelStyle}" Padding="14,10">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="HARDWARE" Style="{StaticResource SectionLabelStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.State.HardwareStageText, Mode=OneWay}" FontSize="13" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+            <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource PanelStyle}" Padding="14,10">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="WINDOWS UPDATE" Style="{StaticResource SectionLabelStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.State.WindowsUpdateStageText, Mode=OneWay}" FontSize="13" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
         <!-- Metro tiles -->
-        <ItemsRepeater Grid.Row="2" ItemsSource="{x:Bind ViewModel.Tiles}" XYFocusKeyboardNavigation="Enabled" TabFocusNavigation="Local">
+        <ItemsRepeater Grid.Row="5" ItemsSource="{x:Bind ViewModel.Tiles}" XYFocusKeyboardNavigation="Enabled" TabFocusNavigation="Local">
             <ItemsRepeater.Layout>
                 <UniformGridLayout MinItemWidth="{x:Bind ViewModel.TileWidth, Mode=OneWay}" MinItemHeight="{x:Bind ViewModel.TileHeight, Mode=OneWay}"
                                    MinColumnSpacing="10" MinRowSpacing="10" ItemsStretch="Fill" />
@@ -123,20 +200,20 @@
                     <Button Style="{StaticResource MetroTileButtonStyle}" Background="{x:Bind helpers:Ui.Brush(Color)}" Tag="{x:Bind TargetPage}" Click="OnTileClick"
                             AutomationProperties.Name="{x:Bind Label}">
                         <Grid>
-                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="110" Opacity="0.12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-30,-46" />
+                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="96" Opacity="0.14" Foreground="{x:Bind helpers:Ui.Brush(Color)}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-18,-36" />
                             <Grid RowSpacing="2">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="{x:Bind Label}" FontSize="{x:Bind LabelSize}" FontWeight="SemiBold" CharacterSpacing="120" TextTrimming="CharacterEllipsis" Margin="0,0,30,0" />
-                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="20" HorizontalAlignment="Right" VerticalAlignment="Top" />
-                                <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-                                    <TextBlock Text="{x:Bind Value}" FontFamily="{StaticResource DisplayFont}" FontWeight="Light" FontSize="{x:Bind ValueSize}" VerticalAlignment="Bottom" />
-                                    <TextBlock Text="{x:Bind Unit}" FontSize="16" Opacity="0.85" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                                <TextBlock Text="{x:Bind Label}" FontSize="{x:Bind LabelSize}" FontWeight="SemiBold" CharacterSpacing="80" TextTrimming="CharacterEllipsis" Margin="8,0,30,0" />
+                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="18" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="{x:Bind helpers:Ui.Brush(Color)}" />
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6" Margin="8,0,0,0">
+                                    <TextBlock Text="{x:Bind Value}" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" FontSize="{x:Bind ValueSize}" VerticalAlignment="Bottom" Foreground="{x:Bind helpers:Ui.Brush(Color)}" />
+                                    <TextBlock Text="{x:Bind Unit}" FontSize="16" VerticalAlignment="Bottom" Margin="0,0,0,8" Foreground="{ThemeResource SubtleTextBrush}" />
                                 </StackPanel>
-                                <TextBlock Grid.Row="2" Text="{x:Bind Footer}" FontSize="{x:Bind FooterSize}" Opacity="0.9" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Row="2" Text="{x:Bind Footer}" FontSize="{x:Bind FooterSize}" TextTrimming="CharacterEllipsis" Margin="8,0,0,0" Foreground="{ThemeResource SubtleTextBrush}" />
                             </Grid>
                         </Grid>
                     </Button>
@@ -145,7 +222,7 @@
         </ItemsRepeater>
 
         <!-- Handheld: big touch / gamepad actions instead of the master/detail -->
-        <Grid x:Name="HandheldActions" Grid.Row="3" ColumnSpacing="14" Visibility="Collapsed">
+        <Grid x:Name="HandheldActions" Grid.Row="6" ColumnSpacing="14" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition />
                 <ColumnDefinition />
@@ -181,7 +258,7 @@
         </Grid>
 
         <!-- Master / detail -->
-        <Grid x:Name="SplitGrid" Grid.Row="4" ColumnSpacing="14" RowSpacing="14" Margin="0,0,0,14" Height="460">
+        <Grid x:Name="SplitGrid" Grid.Row="7" ColumnSpacing="14" RowSpacing="14" Margin="0,0,0,14" Height="460">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ListColumn" Width="1.35*" />
                 <ColumnDefinition x:Name="DrawerColumn" Width="*" />
@@ -220,9 +297,11 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                    <TextBlock Grid.Row="1" Text="Nothing pending. Press Scan now to check again." Foreground="{ThemeResource SubtleTextBrush}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                               Visibility="{x:Bind helpers:Ui.Collapsed(HasPending), Mode=OneWay}" />
+                    <StackPanel Grid.Row="1" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Visibility="{x:Bind helpers:Ui.Collapsed(HasPending), Mode=OneWay}">
+                        <TextBlock Text="Nothing pending." Foreground="{ThemeResource SubtleTextBrush}" HorizontalAlignment="Center" />
+                        <Button Content="Scan now" Command="{x:Bind ViewModel.ScanCommand}" HorizontalAlignment="Center" />
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -230,7 +309,7 @@
         </Grid>
 
         <!-- Hardware strip (desktop / laptop) -->
-        <ItemsRepeater x:Name="HardwareStrip" Grid.Row="5" Margin="0,0,0,16" ItemsSource="{x:Bind ViewModel.HardwareChips}" Visibility="{x:Bind ViewModel.ShowHardwareStrip, Mode=OneWay}">
+        <ItemsRepeater x:Name="HardwareStrip" Grid.Row="8" Margin="0,0,0,16" ItemsSource="{x:Bind ViewModel.HardwareChips}" Visibility="{x:Bind ViewModel.ShowHardwareStrip, Mode=OneWay}">
             <ItemsRepeater.Layout>
                 <UniformGridLayout MinItemWidth="200" MinItemHeight="56" MinColumnSpacing="10" MinRowSpacing="10" ItemsStretch="Fill" MaximumRowsOrColumns="6" />
             </ItemsRepeater.Layout>
@@ -254,7 +333,7 @@
         </ItemsRepeater>
 
         <!-- Handheld gamepad hint bar -->
-        <Border x:Name="PadHints" Grid.Row="5" Margin="-28,0" Padding="28,12" Background="#59000000" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="0,1,0,0" Visibility="Collapsed">
+        <Border x:Name="PadHints" Grid.Row="8" Margin="-28,0" Padding="28,12" Background="#59000000" BorderBrush="{ThemeResource CardStrokeBrush}" BorderThickness="0,1,0,0" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal" Spacing="26">
                 <TextBlock FontSize="15" Foreground="{ThemeResource SubtleTextBrush}"><Run Text="Ⓐ" Foreground="#6CCB5F" FontWeight="Bold" /> Open</TextBlock>
                 <TextBlock FontSize="15" Foreground="{ThemeResource SubtleTextBrush}"><Run Text="Ⓑ" Foreground="#FF6B6B" FontWeight="Bold" /> Back</TextBlock>

@@ -54,6 +54,31 @@ public sealed partial class AppState : ObservableObject
     public partial string BusyText { get; set; } = string.Empty;
 
     [ObservableProperty]
+    public partial string AppsStageText { get; set; } = "Not checked yet";
+
+    [ObservableProperty]
+    public partial string DriversStageText { get; set; } = "Not checked yet";
+
+    [ObservableProperty]
+    public partial string HardwareStageText { get; set; } = "Not checked yet";
+
+    [ObservableProperty]
+    public partial string WindowsUpdateStageText { get; set; } = "Not checked yet";
+
+    /// <summary>True when GitHub has a newer installer for this version and architecture.</summary>
+    [ObservableProperty]
+    public partial bool AppUpdateAvailable { get; set; }
+
+    [ObservableProperty]
+    public partial string AppUpdateTitle { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string AppUpdateMessage { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool AppUpdateBusy { get; set; }
+
+    [ObservableProperty]
     public partial DateTimeOffset? LastScan { get; set; }
 
     [ObservableProperty]

@@ -48,6 +48,9 @@ It adapts its layout and safety checks to the device: **Laptop, Desktop, Virtual
 * **Select all / Update selected** on the Dashboard, Apps and Drivers lists. Updates you start while another is running
   are **queued** (shown as "Queued") and run one after another. A **Light / Dark / System theme** setting
   (Settings › Appearance).
+* **Version and self-upgrade**: the title bar and Settings show the running version (`0.1.0` today). Settings ›
+  AutoUpdater updates can watch a GitHub repository (`owner/name`). A newer release is downloaded only when
+  `SHA256SUMS.txt` matches, then the installer is started and this copy exits. See [Architecture](docs/architecture.md#version-and-self-upgrade).
 * **Safe by design**: runs as a standard user and asks for UAC only for privileged tasks through an allow-listed
   elevated worker; no shell commands; redacted, rotating logs.
 * **Standalone installer**: self-contained .NET + Windows App SDK runtime; installs and runs offline.
@@ -91,9 +94,11 @@ Full guide, release workflow and the clean-VM verification checklist: [docs/buil
 
 ## How to run it
 
-* Launch AutoUpdater. It detects the device profile and runs a scan automatically.
-* **Dashboard** shows tiles (apps outdated, drivers pending, system health, BIOS status), pending items and the
-  remediation drawer. **Apps** and **Drivers** have search/filters and selective updates.
+* Launch AutoUpdater. The title bar shows the version. The last finished scan appears immediately, then a new scan
+  runs. Stage cards show Apps, Drivers, Hardware and Windows Update as each part returns.
+* **Dashboard** shows accent cards (apps outdated, drivers pending, system health, BIOS status), the profile chip,
+  pending items and the remediation drawer. **Apps** and **Drivers** have search/filters and selective updates.
+  App rows use the program icon when Windows has one.
 * Keyboard: `F5` scan, `Ctrl+PgUp/PgDn` switch section. Gamepad: `A` open, `B` back, `Y` update all, `X` scan,
   `LB/RB` switch section.
 
@@ -114,6 +119,7 @@ AutoUpdater needs **no secrets**. Optional environment variables (see [`.env.exa
 | `AUTOUPDATER_DISABLE_CHOCOLATEY` / `AUTOUPDATER_DISABLE_SCOOP` | Skip these providers | `false` |
 | `AUTOUPDATER_NVD_API_KEY` | Optional free NVD API key (faster vulnerability lookups). Secret: environment only, never saved or logged | unset |
 | `AUTOUPDATER_DATA_DIR` | Use another data folder instead of `%LocalAppData%\AutoUpdater` | — |
+| `AUTOUPDATER_UPDATE_REPOSITORY` | GitHub `owner/name` for the in-app upgrade check. Empty disables it | unset |
 | `SIGNING_CERT_PATH`, `SIGNING_CERT_PASSWORD`, `SIGNING_TIMESTAMP_URL` | Build-time code signing only | unset (no signing) |
 | `ISCC` | Path to the Inno Setup compiler if not found automatically | auto |
 

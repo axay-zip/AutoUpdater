@@ -12,7 +12,7 @@ namespace AutoUpdater.Providers.WinGet;
 /// (structured, non-interactive invocation: --disable-interactivity, explicit --source, --exact id).
 /// The COM API (Microsoft.Management.Deployment) is a documented future alternative; see docs/architecture.md.
 /// </summary>
-public sealed partial class WinGetProvider(IProcessRunner runner, ISettingsStore settings, ILogger<WinGetProvider> logger) : ISoftwareProvider
+public sealed partial class WinGetProvider(IProcessRunner runner, ISettingsStore settings, ILogger<WinGetProvider> logger) : ISoftwareProvider, IIncrementalDiscoverer
 {
     public const string ProviderName = "WinGet";
 
@@ -44,10 +44,14 @@ public sealed partial class WinGetProvider(IProcessRunner runner, ISettingsStore
         }
     }
 
-    public async Task<IReadOnlyList<SoftwareItem>> DiscoverAsync(CancellationToken cancellationToken)
-    {
-        var list = await RunAsync(new[] { "list", "--accept-source-agreements", "--disable-interactivity" }, cancellationToken).ConfigureAwait(false);
+    public Task<IReadOnlyList<SoftwareItem>> DiscoverAsync(CancellationToken cancellationToken) =>
+        DiscoverIncrementalAsync(new SyncProgress<IReadOnlyList<SoftwareItem>>(_ => { }), cancellationToken);
 
+    public async Task<IReadOnlyList<SoftwareItem>> DiscoverIncrementalAsync(IProgress<IReadOnlyList<SoftwareItem>> partial, CancellationToken cancellationToken)
+    {
+        // Upgrades are what the dashboard is waiting for. Run that command first and publish it
+        // before the slower full inventory (`winget list`). The two processes stay sequential:
+        // winget locks its source database, so running them together mostly contends.
         var upgradeArgs = new List<string> { "upgrade", "--accept-source-agreements", "--disable-interactivity" };
         if (settings.Current.IncludeUnknownVersions)
         {
@@ -55,43 +59,74 @@ public sealed partial class WinGetProvider(IProcessRunner runner, ISettingsStore
         }
 
         var upgrade = await RunAsync(upgradeArgs, cancellationToken).ConfigureAwait(false);
-
         var upgrades = WinGetOutputParser.Parse(upgrade.StandardOutput)
             .GroupBy(r => r.Id, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
+        var early = upgrades.Values.Select(ToItem).Where(i => i is not null).Cast<SoftwareItem>().ToList();
+        if (early.Count > 0)
+        {
+            partial.Report(early);
+        }
+
+        var list = await RunAsync(new[] { "list", "--accept-source-agreements", "--disable-interactivity" }, cancellationToken).ConfigureAwait(false);
+
         var items = new Dictionary<string, SoftwareItem>(StringComparer.OrdinalIgnoreCase);
         foreach (var row in WinGetOutputParser.Parse(list.StandardOutput).Concat(upgrades.Values))
         {
-            // Rows without a source are ARP/MSIX entries winget could not correlate; the Registry/Appx providers own those.
-            if (row.Source is null || items.ContainsKey(row.Id))
+            var item = ToItem(row, upgrades);
+            if (item is not null)
             {
-                continue;
+                items.TryAdd(item.Id, item);
             }
-
-            upgrades.TryGetValue(row.Id, out var up);
-            var available = up?.Available ?? row.Available;
-            var eligibility = available is null ? UpdateEligibility.UpToDate
-                : (up?.RequiresExplicitTarget ?? false) ? UpdateEligibility.Pinned
-                : UpdateEligibility.UpdateAvailable;
-
-            items[row.Id] = new SoftwareItem
-            {
-                Id = row.Id,
-                Name = row.Name,
-                CurrentVersion = row.Version,
-                AvailableVersion = available,
-                Source = string.Equals(row.Source, "msstore", StringComparison.OrdinalIgnoreCase) ? SoftwareSource.MicrosoftStore : SoftwareSource.WinGet,
-                SourceDetail = row.Source.ToLowerInvariant(),
-                UpdateMethod = UpdateMethod.WinGet,
-                Eligibility = eligibility,
-                ProviderName = ProviderName,
-                Note = row.IdTruncated ? "winget shortened this package id; update it from a terminal with 'winget upgrade'." : null,
-            };
         }
 
         logger.LogInformation("WinGet: {Count} packages from sources, {Updates} upgradable", items.Count, items.Values.Count(i => i.HasUpdate));
         return items.Values.ToList();
+    }
+
+    private static SoftwareItem? ToItem(WinGetRow row) => ToItem(row, null);
+
+    private static SoftwareItem? ToItem(WinGetRow row, IReadOnlyDictionary<string, WinGetRow>? upgrades)
+    {
+        // Rows without a source are ARP/MSIX entries winget could not correlate; the Registry/Appx providers own those.
+        if (row.Source is null)
+        {
+            return null;
+        }
+
+        WinGetRow? up = null;
+        if (upgrades?.TryGetValue(row.Id, out var found) == true)
+        {
+            up = found;
+        }
+        else if (row.Available is not null)
+        {
+            up = row;
+        }
+        var available = up?.Available ?? row.Available;
+        var eligibility = available is null ? UpdateEligibility.UpToDate
+            : (up?.RequiresExplicitTarget ?? false) ? UpdateEligibility.Pinned
+            : UpdateEligibility.UpdateAvailable;
+
+        return new SoftwareItem
+        {
+            Id = row.Id,
+            Name = row.Name,
+            CurrentVersion = row.Version,
+            AvailableVersion = available,
+            Source = string.Equals(row.Source, "msstore", StringComparison.OrdinalIgnoreCase) ? SoftwareSource.MicrosoftStore : SoftwareSource.WinGet,
+            SourceDetail = row.Source.ToLowerInvariant(),
+            UpdateMethod = UpdateMethod.WinGet,
+            Eligibility = eligibility,
+            ProviderName = ProviderName,
+            Note = row.IdTruncated ? "winget shortened this package id; update it from a terminal with 'winget upgrade'." : null,
+        };
+    }
+
+    private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
     }
 
     public bool CanUpdate(SoftwareItem item) => item.ProviderName == ProviderName && !item.Id.EndsWith('…') && SafeIdRegex().IsMatch(item.Id);

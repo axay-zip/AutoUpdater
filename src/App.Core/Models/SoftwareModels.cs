@@ -82,6 +82,12 @@ public sealed record SoftwareItem
     /// <summary>Free-form note shown in the detail card (e.g. "Id truncated by winget output").</summary>
     public string? Note { get; init; }
 
+    /// <summary>
+    /// Windows icon location reported by the source, usually a Registry DisplayIcon value
+    /// (an .ico/.exe path, optionally with an icon index). Null when the source has no icon.
+    /// </summary>
+    public string? IconPath { get; init; }
+
     /// <summary>Stable key used for exclusions, pins and UI selection.</summary>
     public string Key => $"{ProviderName}:{Id}";
 

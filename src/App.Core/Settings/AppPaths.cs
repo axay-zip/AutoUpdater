@@ -25,4 +25,10 @@ public sealed class AppPaths
     public string MachineLogDirectory => Path.Combine(MachineDataDirectory, "logs");
 
     public string ElevationDirectory => Path.Combine(LocalDataDirectory, "elevation");
+
+    /// <summary>Last completed scan, shown immediately on the next launch.</summary>
+    public string ScanCachePath => Path.Combine(LocalDataDirectory, "scan-cache.json");
+
+    /// <summary>Downloaded AutoUpdater installers (verified, then launched).</summary>
+    public string UpdateDirectory => Path.Combine(LocalDataDirectory, "updates");
 }

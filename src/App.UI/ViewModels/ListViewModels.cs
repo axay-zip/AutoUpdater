@@ -50,7 +50,19 @@ public sealed partial class AppsViewModel : ObservableObject
 
     public string CountText => $"{Rows.Count} shown · {state.AppRows.Count(r => r.HasUpdate)} with updates";
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    private int searchGeneration;
+
+    partial void OnSearchTextChanged(string value) => _ = DebouncedFilterAsync();
+
+    private async Task DebouncedFilterAsync()
+    {
+        var generation = ++searchGeneration;
+        await Task.Delay(150).ConfigureAwait(true);
+        if (generation == searchGeneration)
+        {
+            ApplyFilter();
+        }
+    }
 
     partial void OnSelectedSourceChanged(string value) => ApplyFilter();
 

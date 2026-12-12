@@ -51,6 +51,13 @@ public sealed class AppSettings
     /// <summary>App colour theme: "System" (follow Windows), "Light" or "Dark".</summary>
     public string Theme { get; set; } = "System";
 
+    /// <summary>
+    /// GitHub repository that publishes AutoUpdater releases, written as <c>owner/name</c>.
+    /// Empty disables the in-app upgrade check. The app downloads that repo's latest release,
+    /// checks it against SHA256SUMS.txt, then launches the installer.
+    /// </summary>
+    public string? UpdateRepository { get; set; }
+
     /// <summary>Microsoft.Extensions.Logging level name: Trace, Debug, Information, Warning, Error.</summary>
     public string LogLevel { get; set; } = "Information";
 
@@ -135,11 +142,14 @@ public static class EnvironmentOverrides
     public const string DisableScoop = "AUTOUPDATER_DISABLE_SCOOP";
     public const string DataDir = "AUTOUPDATER_DATA_DIR";
 
+    /// <summary>GitHub <c>owner/name</c> used by the in-app upgrade check. Overrides the saved setting.</summary>
+    public const string UpdateRepository = "AUTOUPDATER_UPDATE_REPOSITORY";
+
     /// <summary>Optional NVD API key (raises the NVD rate limit). A secret: read from the environment only, never saved or logged.</summary>
     public const string NvdApiKey = "AUTOUPDATER_NVD_API_KEY";
 
     public static IReadOnlyDictionary<string, string?> ReadProcessEnvironment() =>
-        new[] { DryRun, Profile, LogLevel, BiosCatalog, DisableChocolatey, DisableScoop, DataDir }
+        new[] { DryRun, Profile, LogLevel, BiosCatalog, DisableChocolatey, DisableScoop, DataDir, UpdateRepository }
             .ToDictionary(k => k, Environment.GetEnvironmentVariable);
 
     public static void Apply(AppSettings settings, IReadOnlyDictionary<string, string?> env)
@@ -172,6 +182,11 @@ public static class EnvironmentOverrides
         if (IsTrue(env, DisableScoop))
         {
             settings.EnableScoop = false;
+        }
+
+        if (env.TryGetValue(UpdateRepository, out var repo) && !string.IsNullOrWhiteSpace(repo))
+        {
+            settings.UpdateRepository = repo.Trim();
         }
     }
 

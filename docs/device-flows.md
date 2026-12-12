@@ -1,7 +1,7 @@
 # Device-type flows & UI adaptation matrix
 
 The profile is detected at launch (`DeviceProfileDetector` → `DeviceProfileClassifier`) and can be overridden
-for diagnostics from the title-bar profile chip, from Settings, or with `AUTOUPDATER_PROFILE`.
+for diagnostics from the dashboard profile chip, from Settings, or with `AUTOUPDATER_PROFILE`.
 
 ## Detection rules (in order)
 
@@ -35,7 +35,7 @@ for diagnostics from the title-bar profile chip, from Settings, or with `AUTOUPD
 |---|---|---|---|
 | Navigation | `NavigationView` Left pane (240 px) | LeftCompact (icon rail) | **Top** pane, LB/RB switch sections |
 | Window | 1440×920 effective px, capped at 92 % of work area | same (variable window sizes supported) | **maximized** |
-| Dashboard tiles | `UniformGridLayout` min 250×150, numerals 52 px | min 220×122, numerals 42 px | min 330×176, numerals 60 px, labels/footers 15 px |
+| Dashboard tiles | Neutral card, accent bar and numeral. `UniformGridLayout` min 250×150, numerals 52 px | min 220×122, numerals 42 px | min 330×176, numerals 60 px, labels/footers 15 px |
 | Master/detail | List + remediation drawer side by side (≥1100 px), drawer below list when narrower | same, tighter padding | Replaced by 3 large action buttons (≥64 px tall); lists live on the Apps/Drivers pages |
 | Hardware strip | visible | hidden | hidden |
 | Input | Mouse/keyboard; F5 = scan; Ctrl+PgUp/PgDn = switch section | same | Touch + gamepad: **A** open, **B** back, **Y** update all, **X** scan, **LB/RB** sections, D-pad XY focus |

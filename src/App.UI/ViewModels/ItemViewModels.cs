@@ -1,6 +1,7 @@
 using AutoUpdater.Core.Diagnostics;
 using AutoUpdater.Core.Models;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.UI.Xaml.Media;
 
 namespace AutoUpdater.UI.ViewModels;
 
@@ -226,6 +227,15 @@ public sealed partial class UpdateRowViewModel : ObservableObject
     public string VersionText => AvailableVersion is null ? CurrentVersion : $"{CurrentVersion} → {AvailableVersion}";
 
     public string Initials => new(Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])).ToArray());
+
+    /// <summary>Registry DisplayIcon (or similar) used to load a real icon. Null for drivers and sources without one.</summary>
+    public string? IconPath => Software?.IconPath;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowInitials))]
+    public partial ImageSource? Icon { get; set; }
+
+    public bool ShowInitials => Icon is null;
 
     public string IconColor => Palette[Math.Abs(StableHash(Name)) % Palette.Length];
 

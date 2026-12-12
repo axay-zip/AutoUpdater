@@ -8,6 +8,17 @@
     <ScrollViewer>
         <StackPanel Padding="28,18,28,24" Spacing="14" MaxWidth="900" HorizontalAlignment="Left">
             <TextBlock Text="Settings" Style="{StaticResource PageTitleStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ProductVersion, Mode=OneTime}" FontSize="13" Foreground="{ThemeResource SubtleTextBrush}" />
+
+            <TextBlock Text="AUTOUPDATER UPDATES" Style="{StaticResource SectionLabelStyle}" />
+            <Border Style="{StaticResource PanelStyle}" Padding="16">
+                <StackPanel Spacing="10">
+                    <TextBox Header="GitHub repository (owner/name)" PlaceholderText="example: your-account/AutoUpdater"
+                             Text="{x:Bind ViewModel.UpdateRepository, Mode=TwoWay}" />
+                    <TextBlock Text="{x:Bind ViewModel.AppUpdateStatus, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" TextWrapping="Wrap" />
+                    <Button Content="Check for updates" Command="{x:Bind ViewModel.CheckForAppUpdateCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
 
             <TextBlock Text="APPEARANCE" Style="{StaticResource SectionLabelStyle}" />
             <Border Style="{StaticResource PanelStyle}" Padding="16">

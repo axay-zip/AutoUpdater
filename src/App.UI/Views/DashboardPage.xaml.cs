@@ -13,6 +13,7 @@ public sealed partial class DashboardPage : Page, INotifyPropertyChanged
     public DashboardPage()
     {
         ViewModel = App.GetService<DashboardViewModel>();
+        Shell = App.GetService<ShellViewModel>();
         InitializeComponent();
         ViewModel.PendingRows.CollectionChanged += OnPendingChanged;
 
@@ -24,6 +25,8 @@ public sealed partial class DashboardPage : Page, INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public DashboardViewModel ViewModel { get; }
+
+    public ShellViewModel Shell { get; }
 
     public bool HasPending => ViewModel.PendingRows.Count > 0;
 

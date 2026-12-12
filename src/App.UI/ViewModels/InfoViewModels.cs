@@ -301,13 +301,17 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly ISettingsStore store;
     private readonly ScanCoordinator scanner;
+    private readonly AppUpdateCoordinator appUpdate;
 
-    public SettingsViewModel(ISettingsStore store, ScanCoordinator scanner)
+    public SettingsViewModel(ISettingsStore store, ScanCoordinator scanner, AppUpdateCoordinator appUpdate)
     {
         this.store = store;
         this.scanner = scanner;
+        this.appUpdate = appUpdate;
         Reload();
     }
+
+    public string ProductVersion => $"Version {Core.AppVersionInfo.Display}";
 
     private AppSettings S => store.Current;
 
@@ -372,6 +376,22 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     public string LogLevel { get => S.LogLevel; set => Set(() => S.LogLevel = value); }
+
+    public string UpdateRepository
+    {
+        get => S.UpdateRepository ?? string.Empty;
+        set => Set(() => S.UpdateRepository = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    }
+
+    [ObservableProperty]
+    public partial string AppUpdateStatus { get; set; } = "Checks GitHub Releases for a newer installer. The download is verified with SHA256SUMS.txt before it runs.";
+
+    [RelayCommand]
+    private async Task CheckForAppUpdateAsync()
+    {
+        AppUpdateStatus = "Checking…";
+        AppUpdateStatus = await appUpdate.CheckAsync().ConfigureAwait(true);
+    }
 
     public string ProfileOverride
     {

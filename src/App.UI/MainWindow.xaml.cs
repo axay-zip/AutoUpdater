@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using AutoUpdater.Core;
 using AutoUpdater.Core.Models;
 using AutoUpdater.UI.Services;
 using AutoUpdater.UI.ViewModels;
@@ -57,8 +58,6 @@ public sealed partial class MainWindow : Window
         };
         RootGrid.ActualThemeChanged += (_, _) => UpdateCaptionButtonColors();
 
-        AppTitleBar.SizeChanged += (_, _) => UpdateTitleBarPassthrough();
-        ProfileChip.SizeChanged += (_, _) => UpdateTitleBarPassthrough();
         ViewModel.PropertyChanged += OnShellPropertyChanged;
 
         ContentFrame.Navigate(typeof(DashboardPage));
@@ -66,6 +65,8 @@ public sealed partial class MainWindow : Window
     }
 
     public ShellViewModel ViewModel { get; }
+
+    public string VersionText => AppVersionInfo.Display;
 
     /// <summary>Requested size in effective pixels, scaled by DPI and capped to 92% of the work area, centered.</summary>
     private void SizeAndCenter(int width, int height)
@@ -128,6 +129,8 @@ public sealed partial class MainWindow : Window
     {
         var scanner = App.GetService<ScanCoordinator>();
         await scanner.DetectProfileAsync().ConfigureAwait(true);
+        scanner.LoadCachedScan();
+        _ = App.GetService<AppUpdateCoordinator>().CheckAsync();
         await scanner.ScanAllAsync().ConfigureAwait(true);
     }
 
@@ -176,19 +179,5 @@ public sealed partial class MainWindow : Window
         var index = items.IndexOf(Nav.SelectedItem as NavigationViewItem ?? items[0]);
         Nav.SelectedItem = items[(index + direction + items.Count) % items.Count];
         e.Handled = true;
-    }
-
-    /// <summary>Lets the profile chip receive clicks although it sits inside the draggable title bar.</summary>
-    private void UpdateTitleBarPassthrough()
-    {
-        if (ProfileChip.XamlRoot is null)
-        {
-            return;
-        }
-
-        var scale = ProfileChip.XamlRoot.RasterizationScale;
-        var bounds = ProfileChip.TransformToVisual(null).TransformBounds(new Windows.Foundation.Rect(0, 0, ProfileChip.ActualWidth, ProfileChip.ActualHeight));
-        var rect = new RectInt32((int)(bounds.X * scale), (int)(bounds.Y * scale), (int)(bounds.Width * scale), (int)(bounds.Height * scale));
-        InputNonClientPointerSource.GetForWindowId(AppWindow.Id).SetRegionRects(NonClientRegionKind.Passthrough, [rect]);
     }
 }

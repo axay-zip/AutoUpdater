@@ -19,13 +19,15 @@ public sealed partial class DashboardViewModel : ObservableObject
     private readonly AppState state;
     private readonly ScanCoordinator scanner;
     private readonly UpdateCoordinator updater;
+    private readonly AppUpdateCoordinator appUpdate;
     private readonly ISettingsStore settings;
 
-    public DashboardViewModel(AppState state, ScanCoordinator scanner, UpdateCoordinator updater, ISettingsStore settings)
+    public DashboardViewModel(AppState state, ScanCoordinator scanner, UpdateCoordinator updater, AppUpdateCoordinator appUpdate, ISettingsStore settings)
     {
         this.state = state;
         this.scanner = scanner;
         this.updater = updater;
+        this.appUpdate = appUpdate;
         this.settings = settings;
         state.PropertyChanged += OnStateChanged;
         Selection = new SelectAllTracker(PendingRows);
@@ -66,13 +68,15 @@ public sealed partial class DashboardViewModel : ObservableObject
     public double ButtonMinHeight => IsHandheld ? 56 : 32;
 
     public string MetaText => state.LastScan is { } t
-        ? $"Last scan {t:t} · {state.Software?.Items.Count ?? 0} apps · {state.Drivers?.Drivers.Count ?? 0} devices"
+        ? $"Last scan {t:t} · {state.Software?.Items.Count ?? 0} apps · {state.Drivers?.Drivers.Count ?? 0} devices{(state.IsScanning ? " · refreshing" : string.Empty)}"
         : state.IsBusy ? state.BusyText : "Not scanned yet — press Scan now";
 
     public int UpdatableCount => Selection.SelectedCount;
 
     /// <summary>"Update all (N)" when everything is selected, otherwise "Update selected (N)".</summary>
     public string UpdateAllText => Selection.IsAllSelected == true ? $"Update all ({UpdatableCount})" : $"Update selected ({UpdatableCount})";
+
+    public string InstallAppUpdateText => state.AppUpdateBusy ? "Downloading…" : "Download and install";
 
     public bool IsDryRun => settings.Current.DryRun;
 
@@ -119,6 +123,9 @@ public sealed partial class DashboardViewModel : ObservableObject
 
         Refresh();
     }
+
+    [RelayCommand]
+    private Task InstallAppUpdateAsync() => appUpdate.InstallAsync();
 
     [RelayCommand]
     private void Cancel()
@@ -241,7 +248,7 @@ public sealed partial class DashboardViewModel : ObservableObject
                  {
                      nameof(Profile), nameof(IsHandheld), nameof(IsVirtualMachine), nameof(ShowHardwareStrip), nameof(TileWidth), nameof(TileHeight), nameof(TileValueSize),
                      nameof(ButtonMinHeight), nameof(MetaText), nameof(UpdatableCount), nameof(UpdateAllText), nameof(BannerOpen), nameof(BannerTitle), nameof(BannerMessage),
-                     nameof(BannerSeverity), nameof(IsDryRun),
+                     nameof(BannerSeverity), nameof(IsDryRun), nameof(InstallAppUpdateText),
                  })
         {
             OnPropertyChanged(name);

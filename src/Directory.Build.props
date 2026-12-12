@@ -22,6 +22,8 @@
     <Product>AutoUpdater</Product>
     <Copyright>Copyright (c) 2026 AutoUpdater contributors</Copyright>
     <Version>0.1.0</Version>
+    <!-- The title bar and the self-update check show this version. Keep the git hash out of it. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <RootNamespace>AutoUpdater.$(MSBuildProjectName.Replace('App.', ''))</RootNamespace>
     <Deterministic>true</Deterministic>
   </PropertyGroup>

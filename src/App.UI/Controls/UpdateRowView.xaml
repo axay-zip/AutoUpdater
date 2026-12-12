@@ -1,52 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One app/driver row: select box, icon, name + source badge, versions, live status/progress. Reused by all list pages. -->
+<!-- One app/driver row: select box, icon, name + version, status pill. Reused by all list pages. -->
 <UserControl
     x:Class="AutoUpdater.UI.Controls.UpdateRowView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="using:AutoUpdater.UI.Helpers">
 
-    <Grid Padding="0,8" ColumnSpacing="12" MinHeight="48">
+    <Grid Padding="4,8" ColumnSpacing="12" MinHeight="56">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="32" />
-            <ColumnDefinition Width="34" />
+            <ColumnDefinition Width="36" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="190" />
-            <ColumnDefinition Width="150" />
+            <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
         <CheckBox MinWidth="0" IsChecked="{x:Bind Row.IsSelected, Mode=TwoWay, FallbackValue=False}"
                   IsEnabled="{x:Bind Row.CanUpdate, Mode=OneWay, FallbackValue=False}"
                   AutomationProperties.Name="Select for update" VerticalAlignment="Center" />
 
-        <Border Grid.Column="1" Width="32" Height="32" CornerRadius="6" Background="{x:Bind helpers:Ui.Brush(Row.IconColor), Mode=OneWay}">
-            <TextBlock Text="{x:Bind Row.Initials, Mode=OneWay}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Border>
+        <Grid Grid.Column="1" Width="32" Height="32" VerticalAlignment="Center">
+            <Border Width="32" Height="32" CornerRadius="8" Background="{x:Bind helpers:Ui.Brush(Row.IconColor), Mode=OneWay}"
+                    Visibility="{x:Bind helpers:Ui.Visible(Row.ShowInitials), Mode=OneWay}">
+                <TextBlock Text="{x:Bind Row.Initials, Mode=OneWay}" FontWeight="Bold" FontSize="12" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <Image Width="32" Height="32" Stretch="Uniform" Source="{x:Bind Row.Icon, Mode=OneWay}"
+                   Visibility="{x:Bind helpers:Ui.Collapsed(Row.ShowInitials), Mode=OneWay}" />
+        </Grid>
 
         <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="2">
             <TextBlock Text="{x:Bind Row.Name, Mode=OneWay}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             <StackPanel Orientation="Horizontal" Spacing="6">
-                <Border CornerRadius="3" Padding="6,1" Background="{x:Bind helpers:Ui.Brush(Row.BadgeBackground), Mode=OneWay}">
+                <Border CornerRadius="3" Padding="6,1" Background="{x:Bind helpers:Ui.Brush(Row.BadgeBackground), Mode=OneWay}" VerticalAlignment="Center">
                     <TextBlock Text="{x:Bind Row.Badge, Mode=OneWay}" Style="{StaticResource BadgeTextStyle}" Foreground="{x:Bind helpers:Ui.Brush(Row.BadgeForeground), Mode=OneWay}" />
                 </Border>
-                <TextBlock Text="{x:Bind Row.Subtitle, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{x:Bind Row.Subtitle, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
             </StackPanel>
+            <TextBlock Text="{x:Bind Row.VersionText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                       Foreground="{ThemeResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
 
-        <TextBlock Grid.Column="3" Text="{x:Bind Row.VersionText, Mode=OneWay}" FontFamily="{StaticResource MonoFont}" FontSize="12"
-                   Foreground="{ThemeResource SubtleTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
-
-        <StackPanel Grid.Column="4" VerticalAlignment="Center" Spacing="4">
-            <!-- Grid (not a horizontal StackPanel) so long statuses wrap inside the column instead of being clipped. -->
-            <Grid ColumnSpacing="6">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <FontIcon Glyph="{x:Bind Row.StatusGlyph, Mode=OneWay}" FontSize="12" VerticalAlignment="Top" Margin="0,2,0,0" Foreground="{x:Bind helpers:Ui.Brush(Row.StatusColor), Mode=OneWay}" />
-                <TextBlock Grid.Column="1" Text="{x:Bind Row.StatusText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                           Foreground="{x:Bind helpers:Ui.Brush(Row.StatusColor), Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Row.StatusText, Mode=OneWay}" />
-            </Grid>
+        <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="4" MaxWidth="220" MinWidth="108">
+            <Border CornerRadius="12" Padding="10,4" Background="{ThemeResource InsetBrush}"
+                    BorderBrush="{x:Bind helpers:Ui.Brush(Row.StatusColor), Mode=OneWay}" BorderThickness="1">
+                <Grid ColumnSpacing="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="{x:Bind Row.StatusGlyph, Mode=OneWay}" FontSize="12" VerticalAlignment="Center" Foreground="{x:Bind helpers:Ui.Brush(Row.StatusColor), Mode=OneWay}" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind Row.StatusText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                               Foreground="{x:Bind helpers:Ui.Brush(Row.StatusColor), Mode=OneWay}" ToolTipService.ToolTip="{x:Bind Row.StatusText, Mode=OneWay}" />
+                </Grid>
+            </Border>
             <ProgressBar Visibility="{x:Bind Row.ShowProgress, Mode=OneWay, FallbackValue=Collapsed}"
                          IsIndeterminate="{x:Bind Row.IsIndeterminate, Mode=OneWay, FallbackValue=True}"
                          Value="{x:Bind Row.PercentValue, Mode=OneWay, FallbackValue=0}" Maximum="100" />

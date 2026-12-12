@@ -14,6 +14,7 @@ using AutoUpdater.Hardware.Profile;
 using AutoUpdater.Providers.PackageManagers;
 using AutoUpdater.Providers.Windows;
 using AutoUpdater.Providers.WinGet;
+using AutoUpdater.Core.Updates;
 using AutoUpdater.Security;
 using AutoUpdater.Security.Feeds;
 using AutoUpdater.UI.ViewModels;
@@ -86,6 +87,13 @@ public static class ServiceRegistration
         services.AddSingleton<NvdClient>();
         services.AddSingleton<ISecurityScanner, SecurityScanner>();
         services.AddSingleton<SecurityCoordinator>();
+
+        services.AddSingleton(_ =>
+        {
+            var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            return new GitHubAppUpdateClient(http);
+        });
+        services.AddSingleton<AppUpdateCoordinator>();
 
         // UI state and view models (singletons so state survives page navigation)
         services.AddSingleton<AppState>();

@@ -22,6 +22,7 @@ user already has it installed; not shipped.
 | Microsoft.Extensions.DependencyInjection (+ .Abstractions) | 10.0.15 | Dependency injection container | MIT | https://github.com/dotnet/runtime | `licenses/dotnet-runtime-LICENSE.txt`, `licenses/Microsoft.Extensions-and-System.Management-THIRD-PARTY-NOTICES.txt` |
 | Microsoft.Extensions.Logging (+ .Abstractions, Microsoft.Extensions.Options, Microsoft.Extensions.Primitives, System.Diagnostics.DiagnosticSource) | 10.0.15 | Logging abstractions used with the app's own file logger | MIT | https://github.com/dotnet/runtime | same as above |
 | System.Management (+ System.CodeDom) | 10.0.15 | WMI/CIM queries (hardware inventory, drivers, restore point) | MIT | https://github.com/dotnet/runtime | same as above |
+| System.Drawing.Common | 10.0.15 | Turns a Registry DisplayIcon (usually an .exe) into the icon shown on an app row | MIT | https://github.com/dotnet/runtime | `licenses/dotnet-runtime-LICENSE.txt` |
 | C#/WinRT runtime (`WinRT.Runtime.dll`) | 2.3.1 (file version 2.3.1.54291) — comes with the .NET SDK Windows targeting | WinRT interop | MIT | https://github.com/microsoft/CsWinRT | covered by the MIT text in `licenses/dotnet-runtime-LICENSE.txt` (VERIFY: CsWinRT's own LICENSE has the same MIT terms) |
 | Windows SDK .NET projection (`Microsoft.Windows.SDK.NET.dll`) | 10.0.19041.86 | C# projection of Windows APIs (PackageManager, Launcher, Clipboard) | MIT (VERIFY) | https://github.com/microsoft/CsWinRT | — |
 

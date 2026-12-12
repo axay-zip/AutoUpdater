@@ -35,16 +35,25 @@
             </StackPanel>
         </Grid>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="12">
-            <TextBox Width="280" PlaceholderText="Filter by name or publisher" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            <ComboBox Width="170" ItemsSource="{x:Bind ViewModel.SourceFilters}" SelectedItem="{x:Bind ViewModel.SelectedSource, Mode=TwoWay}" />
-            <ToggleSwitch OnContent="Updates &amp; failures only" OffContent="All installed apps" IsOn="{x:Bind ViewModel.UpdatesOnly, Mode=TwoWay}" />
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                        <CheckBox Content="Select all" IsChecked="{x:Bind ViewModel.Selection.IsAllSelected, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Selection.HasSelectable, Mode=OneWay}"
-                                  ToolTipService.ToolTip="Select or deselect every item that can be updated" MinWidth="0" />
-                        <TextBlock Text="{x:Bind ViewModel.Selection.SummaryText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" VerticalAlignment="Center" />
+        <Grid Grid.Row="1" RowSpacing="8" ColumnSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="170" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBox PlaceholderText="Filter by name or publisher" Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.SourceFilters}" SelectedItem="{x:Bind ViewModel.SelectedSource, Mode=TwoWay}" />
+            <ToggleSwitch Grid.Column="2" OnContent="Updates &amp; failures only" OffContent="All installed apps" IsOn="{x:Bind ViewModel.UpdatesOnly, Mode=TwoWay}" />
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <CheckBox Content="Select all" IsChecked="{x:Bind ViewModel.Selection.IsAllSelected, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.Selection.HasSelectable, Mode=OneWay}"
+                          ToolTipService.ToolTip="Select or deselect every item that can be updated" MinWidth="0" />
+                <TextBlock Text="{x:Bind ViewModel.Selection.SummaryText, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource DimTextBrush}" VerticalAlignment="Center" />
             </StackPanel>
-        </StackPanel>
+        </Grid>
 
         <Grid x:Name="SplitGrid" Grid.Row="2" ColumnSpacing="14" RowSpacing="14">
             <Grid.ColumnDefinitions>

@@ -84,8 +84,11 @@ sequenceDiagram
 
 ## Update engine
 
-* **Discovery**: providers run in parallel; a provider that is not installed returns `IsAvailable = false`;
-  a provider that throws becomes a `ProviderStatus` with a diagnosis (never a crash).
+* **Discovery**: providers run in parallel and the UI is updated as each one finishes, so Registry and Store
+  rows appear before winget does. A provider that is not installed returns `IsAvailable = false`;
+  a provider that throws becomes a `ProviderStatus` with a diagnosis (never a crash). WinGet implements
+  `IIncrementalDiscoverer`: it runs `winget upgrade` first and publishes those rows, then `winget list`.
+  The two winget processes stay one after the other because winget locks its source database.
 * **Merge**: `SoftwareCatalogMerger` normalizes names (strips versions, architecture tags, punctuation) so the
   same app reported by the Registry and by winget becomes one row; the entry that can apply an update wins.
 * **Execution**: sequential (installers rarely tolerate parallel runs), `CancellationToken` everywhere,
@@ -104,6 +107,39 @@ The provider uses the winget CLI in a structured, non-interactive way (`--disabl
 localized headers, wide characters, spinner artefacts and the "explicit targeting" (pinned) table.
 The WinGet COM API (`Microsoft.WindowsPackageManager.ComInterop`) is a possible future provider; it was not used
 because its activation from unpackaged, non-elevated apps varies between App Installer versions.
+
+## Scan speed
+
+`ScanCoordinator` starts hardware inventory, the software providers and the driver scan together. It does **not**
+start the Windows Update *software* search until the driver search has returned. Windows Update runs one search at
+a time, so two overlapping searches (`Type='Driver'` inside the driver provider, and `Type='Software'` for the
+status tile) only queue behind each other and hold the whole window.
+
+Each finished part is published on its own (apps, then drivers, then Windows Update status). The dashboard shows
+that as four stage lines. A cancelled or failed part leaves whatever was already shown.
+
+The last **completed** scan is written to `%LocalAppData%\AutoUpdater\scan-cache.json` (schema version 1). The next
+launch paints that file immediately, then refreshes. A partial result is not allowed to replace a saved list with
+a shorter one. Corrupt or unknown-schema files are ignored.
+
+## Version and self-upgrade
+
+`Directory.Build.props` sets `<Version>` for every project. `AppVersionInfo` reads that assembly version and the
+title bar and Settings show it as `major.minor.build` (git metadata is excluded).
+
+Settings › AutoUpdater updates stores a GitHub repository as `owner/name` (`UpdateRepository`, or
+`AUTOUPDATER_UPDATE_REPOSITORY`). On launch, and when **Check for updates** is pressed, the app calls
+`GET https://api.github.com/repos/{owner}/{name}/releases/latest` and looks for:
+
+* `AutoUpdater-Setup-<version>-x64.exe` or `-arm64.exe`, matching this process
+* `SHA256SUMS.txt` in the same release
+
+Both URLs must be `https://github.com/{owner}/{name}/releases/download/...`. The installer is streamed to
+`%LocalAppData%\AutoUpdater\updates\`, hashed while it downloads, and deleted if it does not match the checksum
+or is larger than 500 MB. Pre-release tags (`v1.2.0-beta`) are ignored. A matching file is started with
+`/ALLUSERS` or `/CURRENTUSER` (whichever matches the current install folder) and `/NORESTART`, then this process
+exits so Inno Setup can replace it. Dry-run verifies the file and does not launch it. An empty repository
+disables the check.
 
 ## Elevation model
 

@@ -44,6 +44,7 @@ public static partial class SoftwareCatalogMerger
                 Publisher = winner.Publisher ?? loser.Publisher,
                 Homepage = winner.Homepage ?? loser.Homepage,
                 InstallLocation = winner.InstallLocation ?? loser.InstallLocation,
+                IconPath = winner.IconPath ?? loser.IconPath,
             }, preferNew ? priority : existing.Priority);
         }
 

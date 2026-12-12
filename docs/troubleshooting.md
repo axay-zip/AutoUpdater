@@ -26,7 +26,11 @@ when reporting an issue.
 | Security finding says "Possible match" | Name-only match, or NVD lists all versions / uses a different version scheme | Open the CVE links and compare with the vendor advisory; ignore if your version is not affected |
 | "Known vulnerable driver" | A driver file matches the LOLDrivers list by SHA-256 | Update/uninstall the software that installed it; turn on the vulnerable driver blocklist and Memory integrity |
 | Security data sources show "Offline" | No internet; the last downloaded copy is used | Reconnect and press Check now |
-| Wrong device profile | Unusual SMBIOS data | Use the profile chip (title bar) or Settings → Diagnostic override; please report the model |
+| Wrong device profile | Unusual SMBIOS data | Use the profile chip on the dashboard or Settings → Diagnostic override; please report the model |
+| Dashboard shows yesterday's apps immediately | The last finished scan is kept in `%LocalAppData%\AutoUpdater\scan-cache.json` | Wait for the stage cards to leave "Saved scan", or press Scan now. Delete the file to start blank |
+| "Set a GitHub repository (owner/name)" | Self-upgrade is off until Settings › AutoUpdater updates has `owner/name` | Enter the repository that publishes GitHub Releases, then Check for updates. `AUTOUPDATER_UPDATE_REPOSITORY` overrides the saved value |
+| Update check says no installer for this PC | The latest release has no `AutoUpdater-Setup-<version>-x64.exe` (or arm64) plus `SHA256SUMS.txt` | Publish both files on the release. Pre-release tags (`v1.2.0-beta`) are skipped |
+| "does not match SHA256SUMS.txt" | The download changed in transit or the checksum file lists a different build | Do not run the file. It is deleted. Download the release again from GitHub |
 | Battery health "Unavailable" | Firmware/driver does not expose design capacity to standard users | Expected on some devices |
 | BIOS status "Verify on the vendor portal" | No reference data for this model | Use the support portal link; optionally maintain a catalog (see `docs/samples`) |
 | App does not start on Windows 10 | OS older than 1809 or missing updates | Update Windows; check the log folder for errors |

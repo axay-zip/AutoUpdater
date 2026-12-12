@@ -14,6 +14,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -24,10 +25,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="Drivers" Style="{StaticResource PageTitleStyle}" />
-            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.PriorityHint, Mode=OneWay}" VerticalAlignment="Bottom" Margin="0,0,0,6" Foreground="{ThemeResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.PriorityHint, Mode=OneWay}" VerticalAlignment="Bottom" Margin="0,0,0,6" Foreground="{ThemeResource SubtleTextBrush}" TextWrapping="Wrap" />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
-                <CheckBox Content="Create restore point first" IsChecked="{x:Bind ViewModel.CreateRestorePoint, Mode=TwoWay}" />
-                <ToggleSwitch OnContent="All devices" OffContent="Updates &amp; problems" IsOn="{x:Bind ViewModel.ShowAll, Mode=TwoWay}" />
                 <Button Command="{x:Bind ViewModel.ScanCommand}" IsEnabled="{x:Bind helpers:Ui.Not(ViewModel.State.IsBusy), Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE72C;" FontSize="14" /><TextBlock Text="Scan" /></StackPanel>
                 </Button>
@@ -37,25 +36,29 @@
                 </Button>
             </StackPanel>
         </Grid>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16">
+            <CheckBox Content="Create restore point first" IsChecked="{x:Bind ViewModel.CreateRestorePoint, Mode=TwoWay}" VerticalAlignment="Center" />
+            <ToggleSwitch OnContent="All devices" OffContent="Updates &amp; problems" IsOn="{x:Bind ViewModel.ShowAll, Mode=TwoWay}" />
+        </StackPanel>
 
-        <InfoBar Grid.Row="1" IsOpen="{x:Bind ViewModel.IsGateBlocked, Mode=OneWay}" IsClosable="False" Severity="Warning"
+        <InfoBar Grid.Row="2" IsOpen="{x:Bind ViewModel.IsGateBlocked, Mode=OneWay}" IsClosable="False" Severity="Warning"
                  Title="Connect AC power" Message="{x:Bind ViewModel.GateMessage, Mode=OneWay}" />
-        <InfoBar Grid.Row="1" IsOpen="{x:Bind helpers:Ui.Not(ViewModel.IsGateBlocked), Mode=OneWay}" IsClosable="True" Severity="Informational"
+        <InfoBar Grid.Row="2" IsOpen="{x:Bind helpers:Ui.Not(ViewModel.IsGateBlocked), Mode=OneWay}" IsClosable="True" Severity="Informational"
                  Title="Windows Update" Message="{x:Bind ViewModel.WindowsUpdateMessage, Mode=OneWay}"
                  Visibility="{x:Bind helpers:Ui.VisibleIfText(ViewModel.WindowsUpdateMessage), Mode=OneWay}" />
 
         <!-- Where the list comes from and how fresh it is (helps spot stale Windows Update offers). -->
-        <InfoBar Grid.Row="2" IsOpen="True" IsClosable="False" Severity="Informational" Title="Where this list comes from"
+        <InfoBar Grid.Row="3" IsOpen="True" IsClosable="False" Severity="Informational" Title="Where this list comes from"
                  Message="{x:Bind ViewModel.DataSourceText, Mode=OneWay}" />
 
-        <InfoBar Grid.Row="3" IsOpen="{x:Bind ViewModel.State.RebootRequired, Mode=OneWay}" IsClosable="False" Severity="Warning"
+        <InfoBar Grid.Row="4" IsOpen="{x:Bind ViewModel.State.RebootRequired, Mode=OneWay}" IsClosable="False" Severity="Warning"
                  Title="Restart required" Message="Driver changes take effect after a restart. Save your work first.">
             <InfoBar.ActionButton>
                 <Button Content="Restart now…" Click="OnRestartClick" />
             </InfoBar.ActionButton>
         </InfoBar>
 
-        <Grid Grid.Row="4" ColumnSpacing="14">
+        <Grid Grid.Row="5" ColumnSpacing="14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.35*" />
                 <ColumnDefinition Width="*" />

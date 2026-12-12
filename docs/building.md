@@ -81,6 +81,15 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
+The tag version (without the leading `v`) must match `<Version>` in `src/Directory.Build.props`. That value is what
+the title bar shows and what the in-app upgrade compares against. The release assets the upgrade looks for are
+`AutoUpdater-Setup-<version>-x64.exe`, `AutoUpdater-Setup-<version>-arm64.exe` and `SHA256SUMS.txt`.
+
+## Version
+
+Bump `src/Directory.Build.props` `<Version>` before tagging. `IncludeSourceRevisionInInformationalVersion` is false
+so the window shows `1.2.3` and not a git hash. Installers pass the same version to Inno Setup (`AppVersion`).
+
 ## 6. Verification checklist (do this on a clean VM)
 
 Use a fresh Windows 10 1809+ and a Windows 11 VM (Hyper-V "Quick Create" or similar) **without** the .NET SDK,

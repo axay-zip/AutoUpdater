@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using AutoUpdater.Core.Abstractions;
+using AutoUpdater.Core.Updates;
 using AutoUpdater.Core.Diagnostics;
 using AutoUpdater.Core.Elevation;
 using AutoUpdater.Core.Execution;
@@ -143,7 +145,7 @@ public class MergerTests
     [Fact]
     public void Same_app_from_registry_and_winget_becomes_one_row_with_winget_winning()
     {
-        var registry = new SoftwareItem { Id = "{GUID-1}", Name = "Example Editor 1.2.3 (x64)", Publisher = "Contoso", Source = SoftwareSource.Registry, ProviderName = "Registry", UpdateMethod = UpdateMethod.Manual, Homepage = "https://example.com" };
+        var registry = new SoftwareItem { Id = "{GUID-1}", Name = "Example Editor 1.2.3 (x64)", Publisher = "Contoso", Source = SoftwareSource.Registry, ProviderName = "Registry", UpdateMethod = UpdateMethod.Manual, Homepage = "https://example.com", IconPath = @"C:\Apps\editor.exe,0" };
         var winget = new SoftwareItem { Id = "Contoso.ExampleEditor", Name = "Example Editor", Source = SoftwareSource.WinGet, ProviderName = "WinGet", UpdateMethod = UpdateMethod.WinGet, Eligibility = UpdateEligibility.UpdateAvailable, AvailableVersion = "1.3" };
 
         var merged = SoftwareCatalogMerger.Merge([(registry, 9), (winget, 0)], new AppSettings());
@@ -153,6 +155,7 @@ public class MergerTests
         Assert.Contains(SoftwareSource.Registry, item.AlsoSeenIn);
         Assert.Equal("Contoso", item.Publisher);
         Assert.Equal("https://example.com", item.Homepage);
+        Assert.Equal(@"C:\Apps\editor.exe,0", item.IconPath);
     }
 
     [Fact]
@@ -292,5 +295,131 @@ public class SecurityTests
         Assert.True(s.DryRun);
         Assert.Equal(DeviceProfile.Handheld, s.ProfileOverride);
         Assert.False(s.EnableScoop);
+    }
+}
+
+public class ScanAndUpdateTests
+{
+    [Fact]
+    public async Task Incremental_discovery_is_published_before_the_provider_finishes()
+    {
+        var provider = new PartialProvider();
+        var orchestrator = new SoftwareUpdateOrchestrator([provider], new FailureDiagnosticEngine(), new FakeSettings(), NullLogger<SoftwareUpdateOrchestrator>.Instance);
+        var counts = new List<int>();
+        var progress = new SyncProgress<SoftwareScanResult>(r => counts.Add(r.Items.Count));
+
+        var result = await orchestrator.ScanAsync(CancellationToken.None, progress);
+
+        Assert.Contains(1, counts);
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(2, counts[^1]);
+    }
+
+    [Fact]
+    public void Scan_cache_round_trips_apps_and_drivers()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "autoupdater-cache-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "scan-cache.json");
+        var app = new SoftwareItem
+        {
+            Id = "Contoso.Example",
+            Name = "Example",
+            Source = SoftwareSource.WinGet,
+            ProviderName = "WinGet",
+            IconPath = @"C:\Apps\example.exe",
+            Eligibility = UpdateEligibility.UpdateAvailable,
+            UpdateMethod = UpdateMethod.WinGet,
+            AvailableVersion = "2.0",
+        };
+        var driver = new DriverItem { DeviceName = "Example Display", Status = DriverStatus.UpdateAvailable, Presence = DevicePresence.Present, UpdateId = "guid" };
+        var software = new SoftwareScanResult([app], [], DateTimeOffset.Parse("2026-12-12T00:00:00Z"));
+        var drivers = new DriverScanResult([driver], software.CompletedAt, null);
+
+        ScanCache.Save(path, software.CompletedAt, software, drivers, new WindowsUpdateStatus { PendingUpdates = ["Example quality update"] });
+        var loaded = ScanCache.TryLoad(path);
+
+        Assert.NotNull(loaded);
+        Assert.Equal("Example", loaded.Software.Items[0].Name);
+        Assert.Equal(@"C:\Apps\example.exe", loaded.Software.Items[0].IconPath);
+        Assert.Equal("Example Display", loaded.Drivers.Drivers[0].DeviceName);
+        Assert.Equal("Example quality update", Assert.Single(loaded.WindowsUpdate!.PendingUpdates));
+        Directory.Delete(dir, recursive: true);
+    }
+
+    [Fact]
+    public void Update_rules_accept_a_newer_signed_release_and_reject_other_urls()
+    {
+        Assert.True(AppUpdateRules.IsSafeRepository("contoso/AutoUpdater"));
+        Assert.False(AppUpdateRules.IsSafeRepository("https://github.com/contoso/AutoUpdater"));
+        Assert.False(AppUpdateRules.IsSafeRepository("../contoso"));
+
+        var current = new Version(0, 1, 0);
+        Assert.True(AppUpdateRules.IsNewer(current, new Version(0, 2, 0)));
+        Assert.False(AppUpdateRules.IsNewer(current, current));
+        Assert.Equal(new Version(1, 2, 0), AppUpdateRules.ParseVersion("v1.2.0+abc"));
+        Assert.Null(AppUpdateRules.ParseVersion("v1.2.0-beta"));
+
+        const string sums = """
+            aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  AutoUpdater-Setup-0.2.0-x64.exe
+            bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *SHA256SUMS.txt
+            """;
+        Assert.Equal(new string('a', 64), AppUpdateRules.ReadChecksum(sums, "AutoUpdater-Setup-0.2.0-x64.exe"));
+        Assert.False(AppUpdateRules.HashesEqual(new string('b', 64), [0xAA]));
+
+        var json = """
+            {
+              "tag_name": "v0.2.0",
+              "assets": [
+                {"name": "AutoUpdater-Setup-0.2.0-x64.exe", "browser_download_url": "https://github.com/contoso/AutoUpdater/releases/download/v0.2.0/AutoUpdater-Setup-0.2.0-x64.exe"},
+                {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/contoso/AutoUpdater/releases/download/v0.2.0/SHA256SUMS.txt"},
+                {"name": "notes.txt", "browser_download_url": "https://evil.example/notes.txt"}
+              ]
+            }
+            """;
+        var pick = AppUpdateRules.ParseRelease(json, "contoso/AutoUpdater", current, Architecture.X64);
+        Assert.NotNull(pick.Offer);
+        Assert.Equal("AutoUpdater-Setup-0.2.0-x64.exe", pick.Offer.InstallerFileName);
+        Assert.False(AppUpdateRules.IsReleaseAssetUrl("https://evil.example/AutoUpdater-Setup-0.2.0-x64.exe", "contoso/AutoUpdater"));
+    }
+
+    private sealed class PartialProvider : ISoftwareProvider, IIncrementalDiscoverer
+    {
+        public string Name => "Partial";
+
+        public SoftwareSource Source => SoftwareSource.WinGet;
+
+        public int MergePriority => 0;
+
+        public Task<bool> IsAvailableAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task<IReadOnlyList<SoftwareItem>> DiscoverAsync(CancellationToken cancellationToken) =>
+            DiscoverIncrementalAsync(new SyncProgress<IReadOnlyList<SoftwareItem>>(_ => { }), cancellationToken);
+
+        public async Task<IReadOnlyList<SoftwareItem>> DiscoverIncrementalAsync(IProgress<IReadOnlyList<SoftwareItem>> partial, CancellationToken cancellationToken)
+        {
+            partial.Report([Item("Early")]);
+            await Task.Yield();
+            return [Item("Early"), Item("Late")];
+        }
+
+        public bool CanUpdate(SoftwareItem item) => false;
+
+        public Task<ProviderOperationResult> UpdateAsync(SoftwareItem item, UpdateRequestOptions options, IProgress<UpdateProgress>? progress, CancellationToken cancellationToken) =>
+            Task.FromResult(ProviderOperationResult.Fail(null, "no", FailureStage.Check));
+
+        private static SoftwareItem Item(string name) => new()
+        {
+            Id = name,
+            Name = name,
+            Source = SoftwareSource.WinGet,
+            ProviderName = "Partial",
+            UpdateMethod = UpdateMethod.WinGet,
+        };
+    }
+
+    private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
     }
 }

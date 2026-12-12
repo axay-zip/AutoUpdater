@@ -18,7 +18,7 @@ Code: `src/App.Security` (no UI dependency), tests in `src/App.Tests/Security`.
 | **CISA KEV** (Known Exploited Vulnerabilities) — `cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` | ~1,800 CVEs confirmed exploited in the wild | Downloaded (cached 12 h), matched on this PC: flags "EXPLOITED", raises severity | CC0 1.0 |
 | **NVD CVE API 2.0** — `services.nvd.nist.gov/rest/json/cves/2.0` | CVEs with affected version ranges per product (CPE) | `virtualMatchString=cpe:2.3:a:VENDOR:PRODUCT:VERSION` per mapped app (cached 24 h) | U.S. government data; attribution notice shown in the app (VERIFY wording) |
 | **LOLDrivers** — `loldrivers.io/api/drivers.json` | Vulnerable/malicious Windows drivers by SHA-256 | Downloaded (cached 3 days); every installed kernel driver is hashed locally | Apache-2.0 (`licenses/LOLDrivers-LICENSE.txt`) |
-| **Windows Update Agent** | Pending updates with Microsoft severity, CVE ids, KB numbers | Read locally (same search as the System Info tile) | Part of Windows |
+| **Windows Update Agent** | Pending updates with Microsoft severity, CVE ids, KB numbers | Read locally, after the driver search finishes (same query as the System Info tile) | Part of Windows |
 | **Windows kernel / WMI / registry** | Speculative-execution mitigations, driver blocklist, memory integrity | Read locally | Part of Windows |
 | **Microsoft Lifecycle** dates | End of servicing per Windows build | Local table `Data/windows-lifecycle.json` (VERIFY dates) | Public documentation |
 

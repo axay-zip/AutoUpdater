@@ -28,30 +28,98 @@ public sealed class SoftwareUpdateOrchestrator(
 
     public IReadOnlyList<ISoftwareProvider> Providers => providers;
 
-    public async Task<SoftwareScanResult> ScanAsync(CancellationToken cancellationToken)
+    public Task<SoftwareScanResult> ScanAsync(CancellationToken cancellationToken) =>
+        ScanAsync(cancellationToken, partial: null);
+
+    /// <summary>
+    /// Discovers every provider in parallel. <paramref name="partial"/> is raised as soon as any provider
+    /// has something to show, so the UI can list registry and winget upgrades before the slowest source returns.
+    /// </summary>
+    public async Task<SoftwareScanResult> ScanAsync(CancellationToken cancellationToken, IProgress<SoftwareScanResult>? partial)
     {
         var settings = settingsStore.Current;
-        var tasks = providers.Select(p => DiscoverOneAsync(p, cancellationToken)).ToList();
+        var gate = new object();
+        var current = new Dictionary<string, (IReadOnlyList<SoftwareItem> Items, ProviderStatus Status, int Priority)>(StringComparer.Ordinal);
+
+        void Publish(ISoftwareProvider provider, IReadOnlyList<SoftwareItem> items, ProviderStatus status)
+        {
+            SoftwareScanResult snapshot;
+            lock (gate)
+            {
+                current[provider.Name] = (items, status, provider.MergePriority);
+                snapshot = Build(current.Values, settings);
+            }
+
+            partial?.Report(snapshot);
+        }
+
+        var tasks = providers.Select(p => DiscoverOneAsync(p, Publish, cancellationToken)).ToList();
         var results = await Task.WhenAll(tasks).ConfigureAwait(false);
 
-        var merged = SoftwareCatalogMerger.Merge(results.SelectMany(r => r.Items.Select(i => (i, r.Provider.MergePriority))), settings);
-        var statuses = results.Select(r => r.Status).ToList();
-        logger.LogInformation("Scan complete: {Count} apps, {Updates} updates", merged.Count, merged.Count(i => i.HasUpdate));
-        return new SoftwareScanResult(merged, statuses, DateTimeOffset.Now);
+        lock (gate)
+        {
+            foreach (var result in results)
+            {
+                // A later failure should not throw away a partial list this provider already published.
+                if (result.Items.Count == 0
+                    && current.TryGetValue(result.Provider.Name, out var kept)
+                    && kept.Items.Count > 0
+                    && result.Status.Diagnosis is not null)
+                {
+                    current[result.Provider.Name] = (kept.Items, result.Status with { Message = result.Status.Message }, result.Provider.MergePriority);
+                    continue;
+                }
+
+                current[result.Provider.Name] = (result.Items, result.Status, result.Provider.MergePriority);
+            }
+        }
+
+        var final = Build(current.Values, settings);
+        logger.LogInformation("Scan complete: {Count} apps, {Updates} updates", final.Items.Count, final.UpdatesAvailable);
+        return final;
+    }
+
+    private static SoftwareScanResult Build(
+        IEnumerable<(IReadOnlyList<SoftwareItem> Items, ProviderStatus Status, int Priority)> sources,
+        AppSettings settings)
+    {
+        var list = sources.ToList();
+        var merged = SoftwareCatalogMerger.Merge(list.SelectMany(r => r.Items.Select(i => (i, r.Priority))), settings);
+        return new SoftwareScanResult(merged, list.Select(r => r.Status).ToList(), DateTimeOffset.Now);
     }
 
     private async Task<(ISoftwareProvider Provider, IReadOnlyList<SoftwareItem> Items, ProviderStatus Status)> DiscoverOneAsync(
-        ISoftwareProvider provider, CancellationToken ct)
+        ISoftwareProvider provider,
+        Action<ISoftwareProvider, IReadOnlyList<SoftwareItem>, ProviderStatus> publish,
+        CancellationToken ct)
     {
         try
         {
             if (!await provider.IsAvailableAsync(ct).ConfigureAwait(false))
             {
-                return (provider, [], new ProviderStatus(provider.Name, false, 0, "Not installed or disabled"));
+                var missing = new ProviderStatus(provider.Name, false, 0, "Not installed or disabled");
+                publish(provider, [], missing);
+                return (provider, [], missing);
             }
 
-            var items = await provider.DiscoverAsync(ct).ConfigureAwait(false);
-            return (provider, items, new ProviderStatus(provider.Name, true, items.Count, null));
+            IReadOnlyList<SoftwareItem> items;
+            if (provider is IIncrementalDiscoverer incremental)
+            {
+                items = await incremental.DiscoverIncrementalAsync(
+                    new SyncProgress<IReadOnlyList<SoftwareItem>>(chunk => publish(
+                        provider,
+                        chunk,
+                        new ProviderStatus(provider.Name, true, chunk.Count, IIncrementalDiscoverer.StillReadingMessage))),
+                    ct).ConfigureAwait(false);
+            }
+            else
+            {
+                items = await provider.DiscoverAsync(ct).ConfigureAwait(false);
+            }
+
+            var status = new ProviderStatus(provider.Name, true, items.Count, null);
+            publish(provider, items, status);
+            return (provider, items, status);
         }
         catch (OperationCanceledException)
         {
@@ -68,8 +136,14 @@ public sealed class SoftwareUpdateOrchestrator(
                 Stage = FailureStage.Check,
                 Exception = ex,
             });
-            return (provider, [], new ProviderStatus(provider.Name, true, 0, diagnosis.Title) { Diagnosis = diagnosis });
+            var failed = new ProviderStatus(provider.Name, true, 0, diagnosis.Title) { Diagnosis = diagnosis };
+            return (provider, [], failed);
         }
+    }
+
+    private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
+    {
+        public void Report(T value) => report(value);
     }
 
     /// <summary>Updates the given items sequentially (installers rarely tolerate parallel runs).</summary>

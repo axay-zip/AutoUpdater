@@ -29,6 +29,20 @@ public interface ISoftwareProvider
         CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Optional discovery that can publish a useful subset before the full inventory is ready
+/// (for example winget upgrades before the full package list).
+/// </summary>
+public interface IIncrementalDiscoverer
+{
+    /// <summary>Marker stored on <see cref="ProviderStatus.Message"/> while a later pass is still running.</summary>
+    public const string StillReadingMessage = "Still reading the installed list";
+
+    Task<IReadOnlyList<SoftwareItem>> DiscoverIncrementalAsync(
+        IProgress<IReadOnlyList<SoftwareItem>> partial,
+        CancellationToken cancellationToken);
+}
+
 /// <summary>Enumerates drivers, finds updates and installs them.</summary>
 public interface IDriverProvider
 {

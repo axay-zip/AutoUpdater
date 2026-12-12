@@ -4,6 +4,7 @@ using AutoUpdater.Core.Logging;
 using AutoUpdater.Core.Models;
 using AutoUpdater.Core.Orchestration;
 using AutoUpdater.Core.Settings;
+using AutoUpdater.UI.Helpers;
 using AutoUpdater.UI.ViewModels;
 using Microsoft.Extensions.Logging;
 
@@ -21,9 +22,11 @@ public sealed class ScanCoordinator(
     IWindowsUpdateStatusService windowsUpdate,
     IFailureDiagnosticEngine diagnostics,
     SecurityCoordinator security,
+    AppPaths paths,
     ILogger<ScanCoordinator> logger) : IDisposable
 {
     private CancellationTokenSource? cts;
+    private int iconGeneration;
 
     public void Dispose() => cts?.Dispose();
 
@@ -35,6 +38,26 @@ public sealed class ScanCoordinator(
         }
 
         state.Power = power.GetPowerState();
+    }
+
+    /// <summary>Paints the previous scan before a live one starts, so launch is not a blank dashboard.</summary>
+    public void LoadCachedScan()
+    {
+        var cached = ScanCache.TryLoad(paths.ScanCachePath);
+        if (cached is null)
+        {
+            return;
+        }
+
+        state.Software = cached.Software;
+        state.Drivers = cached.Drivers;
+        state.WindowsUpdate = cached.WindowsUpdate;
+        state.LastScan = cached.ScannedAt;
+        state.AppsStageText = "Saved scan";
+        state.DriversStageText = "Saved scan";
+        state.HardwareStageText = "Waiting for this session";
+        state.WindowsUpdateStageText = cached.WindowsUpdate is null ? "Saved scan had no Windows Update status" : "Saved scan";
+        RebuildRows();
     }
 
     public async Task ScanAllAsync()
@@ -55,28 +78,112 @@ public sealed class ScanCoordinator(
             await DetectProfileAsync().ConfigureAwait(true);
             var profile = state.Profile!;
 
-            state.BusyText = "Scanning apps, drivers and hardware…";
-            var invTask = Task.Run(() => inventory.CollectAsync(ct), ct);
-            var swTask = Task.Run(() => software.ScanAsync(ct), ct);
-            var drvTask = Task.Run(() => drivers.ScanAsync(profile.Profile, ct), ct);
-            var wuTask = Task.Run(() => windowsUpdate.GetStatusAsync(ct), ct);
+            state.BusyText = "Scanning…";
+            state.AppsStageText = "Checking package sources…";
+            state.DriversStageText = "Reading devices and Windows Update drivers…";
+            state.HardwareStageText = "Reading hardware…";
+            // The software Windows Update search waits until the driver search finishes.
+            // Windows Update runs one search at a time, so starting both together only slows both.
+            state.WindowsUpdateStageText = "Starts after the driver search";
 
-            state.Inventory = await Safe(invTask, "hardware inventory").ConfigureAwait(true) ?? state.Inventory;
-            state.BusyText = "Waiting for package sources…";
-            state.Software = await Safe(swTask, "software scan").ConfigureAwait(true) ?? state.Software;
-            state.BusyText = "Waiting for Windows Update driver search…";
-            state.Drivers = await Safe(drvTask, "driver scan").ConfigureAwait(true) ?? state.Drivers;
-            state.BusyText = "Checking Windows Update status…";
-            state.WindowsUpdate = await Safe(wuTask, "Windows Update status").ConfigureAwait(true) ?? state.WindowsUpdate;
-
-            if (state.Inventory is not null)
+            var progress = new Progress<SoftwareScanResult>(partial =>
             {
-                state.Bios = bios.Advise(state.Inventory, profile);
+                // A saved scan is a full list. Ignore earlier chunks that would replace it with less.
+                if (state.Software is { Items.Count: > 0 } shown && partial.Items.Count < shown.Items.Count)
+                {
+                    var reading = partial.Providers.Any(p => p.Message == IIncrementalDiscoverer.StillReadingMessage);
+                    if (reading)
+                    {
+                        state.AppsStageText = $"Found {partial.UpdatesAvailable} updates so far · reading the full list";
+                    }
+
+                    return;
+                }
+
+                state.Software = partial;
+                var stillReading = partial.Providers.Any(p => p.Message == IIncrementalDiscoverer.StillReadingMessage);
+                state.AppsStageText = stillReading
+                    ? $"Found {partial.UpdatesAvailable} updates so far · reading the full list"
+                    : $"{partial.UpdatesAvailable} updates · {partial.Items.Count} apps";
+                RebuildAppRows(loadIcons: !stillReading);
+            });
+
+            var invTask = Task.Run(() => inventory.CollectAsync(ct), ct);
+            var swTask = Task.Run(() => software.ScanAsync(ct, progress), ct);
+            var drvTask = Task.Run(() => drivers.ScanAsync(profile.Profile, ct), ct);
+
+            // Each continuation publishes as soon as that task finishes, so a fast inventory
+            // or driver search is not held back by winget.
+            async Task PublishInventoryAsync()
+            {
+                var inventoryResult = await Safe(invTask, "hardware inventory").ConfigureAwait(true);
+                if (inventoryResult is not null)
+                {
+                    state.Inventory = inventoryResult;
+                    state.Bios = bios.Advise(inventoryResult, profile);
+                    state.HardwareStageText = "Ready";
+                    UpdateHealth();
+                }
+                else
+                {
+                    state.HardwareStageText = "Hardware inventory failed";
+                }
             }
 
-            RebuildRows();
+            async Task PublishSoftwareAsync()
+            {
+                var softwareResult = await Safe(swTask, "software scan").ConfigureAwait(true);
+                if (softwareResult is not null)
+                {
+                    state.Software = softwareResult;
+                    state.AppsStageText = $"{softwareResult.UpdatesAvailable} updates · {softwareResult.Items.Count} apps";
+                    RebuildAppRows();
+                }
+                else if (state.Software is null)
+                {
+                    state.AppsStageText = "App scan failed";
+                }
+            }
+
+            async Task PublishDriversAsync()
+            {
+                var driverResult = await Safe(drvTask, "driver scan").ConfigureAwait(true);
+                if (driverResult is not null)
+                {
+                    state.Drivers = driverResult;
+                    state.DriversStageText = driverResult.WindowsUpdateMessage
+                        ?? $"{driverResult.UpdatesAvailable} updates · {driverResult.Drivers.Count} devices";
+                    RebuildDriverRows();
+                }
+                else if (state.Drivers is null)
+                {
+                    state.DriversStageText = "Driver scan failed";
+                }
+            }
+
+            await Task.WhenAll(PublishInventoryAsync(), PublishSoftwareAsync(), PublishDriversAsync()).ConfigureAwait(true);
+
+            state.WindowsUpdateStageText = "Checking Windows Update…";
+            state.BusyText = "Checking Windows Update…";
+            var windowsUpdateResult = await Safe(Task.Run(() => windowsUpdate.GetStatusAsync(ct), ct), "Windows Update status").ConfigureAwait(true);
+            if (windowsUpdateResult is not null)
+            {
+                state.WindowsUpdate = windowsUpdateResult;
+                state.WindowsUpdateStageText = windowsUpdateResult.Error
+                    ?? (windowsUpdateResult.PendingCount == 0 ? "No pending software updates" : $"{windowsUpdateResult.PendingCount} pending");
+            }
+            else
+            {
+                state.WindowsUpdateStageText = "Windows Update status failed";
+            }
+
             state.LastScan = DateTimeOffset.Now;
-            scanCompleted = true;
+            if (state.Software is not null && state.Drivers is not null)
+            {
+                ScanCache.Save(paths.ScanCachePath, state.LastScan.Value, state.Software, state.Drivers, state.WindowsUpdate);
+            }
+
+            scanCompleted = state.Software is not null;
         }
         catch (OperationCanceledException)
         {
@@ -103,12 +210,28 @@ public sealed class ScanCoordinator(
 
     public void RebuildRows()
     {
+        RebuildAppRows();
+        RebuildDriverRows();
+    }
+
+    private void RebuildAppRows(bool loadIcons = true)
+    {
         state.AppRows.Clear();
         foreach (var item in state.Software?.Items ?? [])
         {
             state.AppRows.Add(new UpdateRowViewModel(item, state.Software));
         }
 
+        UpdateHealth();
+        state.RaiseRowsRebuilt();
+        if (loadIcons)
+        {
+            StartIconLoad();
+        }
+    }
+
+    private void RebuildDriverRows()
+    {
         state.DriverRows.Clear();
         foreach (var d in state.Drivers?.Drivers ?? [])
         {
@@ -131,11 +254,59 @@ public sealed class ScanCoordinator(
             state.DriverRows.Add(row);
         }
 
+        UpdateHealth();
+        state.RaiseRowsRebuilt();
+    }
+
+    private void UpdateHealth()
+    {
         var (score, notes) = HealthScore.Calculate(state.Inventory, state.Software?.UpdatesAvailable ?? 0, state.Drivers?.UpdatesAvailable ?? 0, state.Drivers?.Problems ?? 0);
         state.HealthScore = score;
         state.HealthNotes = notes;
         state.RebootRequired |= state.Inventory?.PendingReboot == true;
-        state.RaiseRowsRebuilt();
+    }
+
+    private void StartIconLoad()
+    {
+        var generation = ++iconGeneration;
+        var rows = state.AppRows.Where(r => !string.IsNullOrWhiteSpace(r.IconPath)).ToList();
+        if (rows.Count == 0)
+        {
+            return;
+        }
+
+        _ = LoadIconsAsync(rows, generation);
+    }
+
+    private async Task LoadIconsAsync(IReadOnlyList<UpdateRowViewModel> rows, int generation)
+    {
+        var decoded = new System.Collections.Concurrent.ConcurrentBag<(UpdateRowViewModel Row, byte[] Png)>();
+        await Task.Run(() =>
+        {
+            Parallel.ForEach(rows, new ParallelOptions { MaxDegreeOfParallelism = 4 }, row =>
+            {
+                if (generation != iconGeneration)
+                {
+                    return;
+                }
+
+                var png = AppIconLoader.TryGetPng(row.IconPath);
+                if (png is not null)
+                {
+                    decoded.Add((row, png));
+                }
+            });
+        }).ConfigureAwait(true);
+
+        if (generation != iconGeneration)
+        {
+            return;
+        }
+
+        foreach (var (row, png) in decoded)
+        {
+            row.Icon = await AppIconLoader.ToImageAsync(png).ConfigureAwait(true);
+        }
     }
 
     private async Task<T?> Safe<T>(Task<T> task, string what)

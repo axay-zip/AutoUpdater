@@ -91,6 +91,7 @@ public sealed class RegistryProvider(ILogger<RegistryProvider> logger) : ISoftwa
             ProviderName = ProviderName,
             InstallLocation = key.GetValue("InstallLocation") as string,
             Homepage = homepage,
+            IconPath = (key.GetValue("DisplayIcon") as string)?.Trim(),
             IsMachineScope = machine,
         };
     }
