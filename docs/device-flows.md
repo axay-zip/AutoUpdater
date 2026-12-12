@@ -36,8 +36,8 @@ for diagnostics from the dashboard profile chip, from Settings, or with `AUTOUPD
 | Navigation | `NavigationView` Left pane (240 px) | LeftCompact (icon rail) | **Top** pane, LB/RB switch sections |
 | Window | 1440×920 effective px, capped at 92 % of work area | same (variable window sizes supported) | **maximized** |
 | Dashboard tiles | Neutral card, accent bar and numeral. `UniformGridLayout` min 250×150, numerals 52 px | min 220×122, numerals 42 px | min 330×176, numerals 60 px, labels/footers 15 px |
-| Master/detail | List + remediation drawer side by side (≥1100 px), drawer below list when narrower | same, tighter padding | Replaced by 3 large action buttons (≥64 px tall); lists live on the Apps/Drivers pages |
-| Hardware strip | visible | hidden | hidden |
+| Master/detail | List + remediation drawer fill the space under the tiles (≥1100 px side by side; drawer below the list when narrower) | same, tighter padding, list fills the window | Replaced by 3 large action buttons (≥64 px tall); lists live on the Apps/Drivers pages |
+| Hardware strip | Pinned to the bottom of the dashboard (OS, CPU, memory, GPU, storage, board) | hidden | hidden |
 | Input | Mouse/keyboard; F5 = scan; Ctrl+PgUp/PgDn = switch section | same | Touch + gamepad: **A** open, **B** back, **Y** update all, **X** scan, **LB/RB** sections, D-pad XY focus |
 | Hit targets | WinUI defaults | WinUI defaults | ≥ 48 px (nav items, buttons) |
 | DPI | Per-monitor V2; layouts verified at 100–200 % | same | same |

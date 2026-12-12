@@ -48,8 +48,8 @@ readable on both backgrounds. Caption buttons are recoloured on every theme chan
 * **Metro tile** (`MetroTileButtonStyle`): a `Button` so it is focusable by keyboard/gamepad. The card uses
   `PanelBrush`, a 12 px corner and a 5 px accent bar (the button `Background`). A watermark glyph sits behind
   the label, the accent-coloured value and the footer.
-* **Scan stages**: four cards under the dashboard header (Apps, Drivers, Hardware, Windows Update) that fill in
-  as each part of the scan returns, including "Saved scan" when the last result was loaded from disk.
+* **Scan status**: one line under the dashboard title (Apps, Drivers, Hardware, Windows Update) while a scan runs.
+  The hardware strip stays pinned to the bottom on desktop and laptop. Handheld and VM do not show that strip.
 * **Update row** (`Controls/UpdateRowView`): checkbox, app icon (initials until a Registry `DisplayIcon` loads),
   name, source badge, publisher, then `current → available` on its own line. Status is a pill on the right, with
   a progress bar only while an install is running.

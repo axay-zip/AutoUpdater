@@ -67,9 +67,26 @@ public sealed partial class DashboardViewModel : ObservableObject
 
     public double ButtonMinHeight => IsHandheld ? 56 : 32;
 
-    public string MetaText => state.LastScan is { } t
-        ? $"Last scan {t:t} · {state.Software?.Items.Count ?? 0} apps · {state.Drivers?.Drivers.Count ?? 0} devices{(state.IsScanning ? " · refreshing" : string.Empty)}"
-        : state.IsBusy ? state.BusyText : "Not scanned yet — press Scan now";
+    /// <summary>
+    /// Scan status lives on this one line so the hardware strip can stay at the bottom of the window.
+    /// While a scan is running, the four stage texts are appended here.
+    /// </summary>
+    public string MetaText
+    {
+        get
+        {
+            if (state.LastScan is { } t)
+            {
+                var text = $"Last scan {t:t} · {state.Software?.Items.Count ?? 0} apps · {state.Drivers?.Drivers.Count ?? 0} devices";
+                return state.IsScanning ? $"{text} · {ScanProgressText}" : text;
+            }
+
+            return state.IsScanning ? ScanProgressText : "Not scanned yet — press Scan now";
+        }
+    }
+
+    private string ScanProgressText =>
+        $"Apps: {state.AppsStageText} · Drivers: {state.DriversStageText} · Hardware: {state.HardwareStageText} · Windows Update: {state.WindowsUpdateStageText}";
 
     public int UpdatableCount => Selection.SelectedCount;
 
